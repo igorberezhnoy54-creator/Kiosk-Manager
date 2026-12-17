@@ -70,11 +70,11 @@ export default function Clients() {
         Клиенты
       </Typography.Title>
       <Typography.Text type="secondary">
-        Клиентские приложения для терминалов-киосков: готовые установщики
-        Windows (NSIS .exe), Android (APK) и RED OS (tar.gz + install.sh).
-        Адрес сервера вводится вручную после установки (экран настройки при
-        первом запуске). Ниже — актуальные версии; предыдущие версии
-        доступны для скачивания наравне.
+        Клиентские приложения для терминалов-киосков: Windows (NSIS .exe),
+        Android (APK) и полноценное приложение для RED OS / Linux
+        (tar.gz + install.sh: /opt + systemd-автозапуск). Адрес сервера
+        вводится вручную после установки (экран настройки при первом
+        запуске). Хранится только актуальная версия.
       </Typography.Text>
 
       {clientsQuery.isError ? (

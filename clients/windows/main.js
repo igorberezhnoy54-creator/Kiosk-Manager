@@ -10,8 +10,14 @@ const { pathToFileURL } = require('node:url');
 
 let mainWindow = null;
 
+// Запуск от root (киоск-VM / отладка): sandbox Electron без флага не
+// стартует. На Windows process.getuid отсутствует — guard безопасен.
+if (typeof process.getuid === 'function' && process.getuid() === 0) {
+  app.commandLine.appendSwitch('no-sandbox');
+}
+
 // Upper bound for backend requests: a hanging TCP connection must not
-// stall polling/heartbeat forever (spec: preset poll 60 s, heartbeat 30 s).
+// stall polling/heartbeat forever (spec: preset poll 20 s, heartbeat 30 s).
 const API_TIMEOUT_MS = 10000;
 
 // ---------- Config ----------

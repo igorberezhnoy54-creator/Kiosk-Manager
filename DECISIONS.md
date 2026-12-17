@@ -612,3 +612,40 @@ X-Kiosk-Token.
 Android APK собран (подпись v2 CN=Kiosk Manager, иконка и новые ассеты
 внутри); Windows NSIS 1.1.0 собран (иконка применена); все 5 загрузок на
 странице «Клиенты» проверены вживую.
+
+---
+
+## ADR-012 — Клиент RED OS: полноценное Electron-приложение; «Клиенты» — только актуальные версии
+
+(2026-12-17)
+
+**Проблема.** Клиент RED OS был браузерным лаунчером (kiosk.sh: Chromium
+--kiosk на /display сервера) — не приложением: без собственных экранов
+настройки/активации, зависел от веб-вьюера и системного Chromium. Кроме
+того, страница «Клиенты» хранила старые версии (1.0.0) наряду с новыми.
+
+**Решение.**
+- **Клиент RED OS = Electron-приложение** (тот же источник, что и
+  Windows-клиент: clients/windows — main.js/preload.js/renderer), Linux
+  target tar.gz (electron-builder; electron-дист с ELECTRON_MIRROR).
+  Возможности как у Windows: экран настройки адреса сервера при первом
+  запуске, активация по серийному номеру, все 12 типов слотов, опрос 20с,
+  оффлайн-кэш. Пакет kiosk-redos-1.1.0.tar.gz (~100 МБ):
+  kiosk-redos-1.1.0/{kiosk-manager, install.sh, ...}.
+- **install.sh** (clients/redos/electron-install.sh, вкладывается в архив
+  через extraFiles): /opt/kiosk-redos-client + лаунчер
+  /usr/local/bin/kiosk-redos (добавляет --no-sandbox при запуске от root —
+  проверка Electron срабатывает ДО загрузки JS, решается обёрткой) +
+  desktop-запись + systemd-сервис kiosk-redos.service (автозапуск,
+  DISPLAY=:0, XAUTHORITY, ELECTRON_OZONE_PLATFORM_HINT=x11).
+- package.json name → kiosk-manager (имя linux-бинарника/архива);
+  win-таргет не затронут (имя .exe определяется productName).
+- **Страница «Клиенты» — только актуальные версии**: артефакты 1.0.0
+  удалены из clients/dist и manifest; на странице 3 карточки
+  (Windows/Android/RED OS 1.1.0). Браузерный kiosk-источник
+  (clients/redos/kiosk.sh) остаётся в репозитории как лёгкая альтернатива.
+
+**Проверка.** Smoke-тест бинарника на RED OS 8 (--no-sandbox --version,
+exit 0 — системные библиотеки Electron удовлетворены); состав архива
+проверен (бинарник + install.sh с лаунчером); pytest 197 passed; все 3
+загрузки на странице «Клиенты» проверены вживую.

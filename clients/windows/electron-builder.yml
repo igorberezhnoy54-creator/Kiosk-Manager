@@ -1,6 +1,5 @@
 appId: ru.school.kioskmanager
 productName: Kiosk Manager
-icon: resources/icon.ico
 directories:
   buildResources: resources
 files:
@@ -8,8 +7,20 @@ files:
   - preload.js
   - renderer/**/*
   - package.json
+# RED OS / Linux: тот же источник приложения, пакет tar.gz + инсталлятор
+# (скрипт живёт в clients/redos/electron-install.sh, кладётся в корень
+# архива как install.sh).
+extraFiles:
+  - from: ../redos/electron-install.sh
+    to: install.sh
 win:
   target: nsis
+  icon: resources/icon.ico
+linux:
+  target: tar.gz
+  icon: resources/icon.png
+  category: Education
+  artifactName: kiosk-redos-${version}.${ext}
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
