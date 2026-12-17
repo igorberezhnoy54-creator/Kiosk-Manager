@@ -49,8 +49,15 @@ class PresetRenderer(
      */
     fun render(payload: Any) {
         val resolved = resolveToJson(payload) ?: return
+        val json = resolved.toString()
+        // v1.1.0: payload не изменился и навигации нет — не эмитим заново:
+        // плееры (видео/аудио) не перезапускаются на одинаковых опросах.
+        if (screenStack.isEmpty() && lastEmitted != null && lastEmitted.toString() == json) {
+            Config.presetCache = json
+            return
+        }
         screenStack.clear()
-        Config.presetCache = resolved.toString()
+        Config.presetCache = json
         emit(resolved)
     }
 
@@ -167,7 +174,12 @@ class PresetRenderer(
                 val id = item.optString("id", "")
                 val url = item.optString("url", "")
                 if (id.isNotEmpty()) {
-                    mediaMap[id] = url
+                    // v1.1.0: media[].url — абсолютный (слайд-шоу резолвит
+                    // media_ids на стороне JS; относительный /media/... был
+                    // бит в file:///android_asset/).
+                    val abs = absolutize(url)
+                    item.put("url", abs)
+                    mediaMap[id] = abs
                 }
             }
         }

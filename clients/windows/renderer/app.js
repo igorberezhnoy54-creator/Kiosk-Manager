@@ -6,9 +6,10 @@
 //       + heartbeat (30 s) + offline cache rendering.
 
 (function () {
-  const APP_VERSION = '1.0.0';
+  const APP_VERSION = '1.1.0';
   const PLATFORM = 'windows';
-  const PRESET_POLL_INTERVAL_MS = 60000;
+  // v1.1.0: опрос 60с → 20с — пресеты отрабатывают быстрее.
+  const PRESET_POLL_INTERVAL_MS = 20000;
   const HEARTBEAT_INTERVAL_MS = 30000;
 
   const LS_TOKEN = 'kiosk_token';
@@ -40,6 +41,12 @@
   // preset, never a navigated screen.
   let screenStack = [];
   let currentPayload = null;
+  // Сигнатура: перерисовка только при реальном изменении контента
+  // (плееры не перезапускаются на одинаковых опросах).
+  let lastSignature = null;
+  function payloadSignature(payload) {
+    try { return JSON.stringify(payload); } catch (_err) { return ''; }
+  }
 
   // ---------- Storage helpers ----------
 
@@ -189,6 +196,9 @@
   function renderPreset(payload) {
     if (!payload || !appEl) return;
     currentPayload = payload;
+    lastSignature = payloadSignature(payload);
+    // Таймеры виджетов (часы/отсчёт/слайд-шоу) гасим перед пересборкой DOM.
+    if (window.KioskWidgets && window.KioskWidgets.reset) window.KioskWidgets.reset();
 
     // Support both shapes: top-level {preset, slots, media}
     // and nested payload.preset.media per contract notes.
@@ -215,7 +225,9 @@
     const ctx = {
       onNavigate: navigateToPreset,
       onOpenUrl: window.KioskSlots.openExternalUrl,
-      onSubmitForm: window.KioskSlots.submitFormData
+      onSubmitForm: window.KioskSlots.submitFormData,
+      getToken: () => lsGet(LS_TOKEN),
+      apiBase: apiBase
     };
     for (const slot of slots) {
       gridEl.appendChild(window.KioskSlots.makeSlotElement(slot, mediaMap, apiBase, ctx));
@@ -281,18 +293,18 @@
 
     if (result && result.ok && result.data) {
       savePresetCache(result.data);
-      // While a goto_preset navigation is active the poll must not override
-      // the screen the visitor is on: refresh the cache only.
-      if (screenStack.length === 0) {
+      // Покуда активен goto_preset-переход — только кэш; при неизменном
+      // payload не перерисовываем (плееры не перезапускаются).
+      if (screenStack.length === 0 && payloadSignature(result.data) !== lastSignature) {
         renderPreset(result.data);
       }
       setOffline(false);
     } else {
-      // Network/server failure: show badge, fall back to cache.
+      // Сеть/сервер недоступны: бейдж + кэш (если он отличается от экранного).
       setOffline(true);
       if (screenStack.length === 0) {
         const cached = readPresetCache();
-        if (cached) {
+        if (cached && payloadSignature(cached) !== lastSignature) {
           renderPreset(cached);
         }
       }

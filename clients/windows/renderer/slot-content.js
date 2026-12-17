@@ -354,11 +354,10 @@ window.KioskSlots = (function () {
       const url = resolveMediaUrl(content.url || findMediaUrl(content.media_id, mediaMap), apiBase);
       video.src = url;
       video.autoplay = true;
-      video.loop = true;
-      video.muted = true;
+      video.loop = content.loop !== false;
+      video.muted = content.mute !== false;
+      video.preload = 'auto';
       video.playsInline = true;
-      video.setAttribute('playsinline', '');
-      video.setAttribute('webkit-playsinline', '');
       wrapper.appendChild(video);
     } else if (type === 'text') {
       const box = document.createElement('div');
@@ -378,6 +377,9 @@ window.KioskSlots = (function () {
       wrapper.appendChild(makeButtonElement(content, handlers));
     } else if (type === 'form') {
       wrapper.appendChild(makeFormElement(content, handlers.onSubmitForm));
+    } else if (window.KioskWidgets && window.KioskWidgets.SUPPORTED[type]) {
+      // Виджеты v1.1.0 (часы/тикер/отсчёт/слайд-шоу/меню) — widgets.js + slot-menu.js.
+      wrapper.appendChild(window.KioskWidgets.make(type, content, mediaMap, apiBase, handlers));
     } else {
       const err = document.createElement('div');
       err.className = 'slot-error';

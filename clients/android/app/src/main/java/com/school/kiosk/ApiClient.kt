@@ -11,6 +11,7 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.Path
 import retrofit2.http.POST
+import retrofit2.http.Query
 import java.util.concurrent.TimeUnit
 
 /**
@@ -116,6 +117,20 @@ data class OkResponse(
     val ok: Boolean = false
 )
 
+/** GET /api/client/menu-items — блюдо для виджета `menu` (v1.1.0).
+ *  image_url — var: мост абсолютизирует путь перед сериализацией в JS. */
+data class MenuItemDto(
+    val id: String,
+    val category: String,
+    val name: String,
+    val description: String? = null,
+    val price: Double = 0.0,
+    val is_available: Boolean = true,
+    val show_price: Boolean = true,
+    val position: Int = 0,
+    var image_url: String? = null
+)
+
 /** Retrofit service description of the client API. */
 interface KioskApi {
 
@@ -147,6 +162,14 @@ interface KioskApi {
         @Path("form_id") formId: String,
         @Body request: FormSubmitRequest
     ): OkResponse
+
+    /** GET /api/client/menu-items — блюда для виджета `menu` (v1.1.0)
+     *  под X-Kiosk-Token (у нативных клиентов нет сессии админки). */
+    @GET("api/client/menu-items")
+    suspend fun menuItems(
+        @Header("X-Kiosk-Token") token: String,
+        @Query("category") category: String?
+    ): List<MenuItemDto>
 
     @POST("api/client/events")
     suspend fun events(

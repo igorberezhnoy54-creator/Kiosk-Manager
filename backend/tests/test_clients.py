@@ -64,3 +64,55 @@ def test_clients_download_traversal_rejected(client, admin_headers):
         headers=admin_headers,
     )
     assert response.status_code in (400, 404)
+
+
+def test_client_menu_items_kiosk_token(client, admin_headers):
+    """/api/client/menu-items — меню для виджета `menu` по kiosk-токену.
+
+    Нативные клиенты (Windows/Android) не имеют сессии админки, поэтому
+    меню выдаётся клиентским эндпоинтом под X-Kiosk-Token.
+    """
+    # Блюдо через админ-API.
+    created = client.post(
+        "/api/menu-items",
+        json={"category": "Напитки", "name": "Квас", "price": 50.0},
+        headers=admin_headers,
+    )
+    assert created.status_code == 200, created.text
+    item = created.json()
+
+    # Регистрация киоска + активация -> токен.
+    kiosks = client.post(
+        "/api/kiosks",
+        json={"name": "Menu Kiosk", "type": "android", "serial": "MENU-KIOSK-1"},
+        headers=admin_headers,
+    )
+    assert kiosks.status_code == 200, kiosks.text
+    activated = client.post(
+        "/api/client/activate",
+        json={
+            "serial": "MENU-KIOSK-1",
+            "app_version": "1.1.0",
+            "platform": "android",
+        },
+    )
+    assert activated.status_code == 200, activated.text
+    headers = {"X-Kiosk-Token": activated.json()["api_token"]}
+
+    # Киоск видит меню (включая созданное блюдо).
+    listing = client.get("/api/client/menu-items", headers=headers)
+    assert listing.status_code == 200, listing.text
+    items = listing.json()
+    assert any(i["id"] == item["id"] and i["name"] == "Квас" for i in items)
+
+    # Фильтр по несуществующей категории -> пустой список.
+    filtered = client.get(
+        "/api/client/menu-items",
+        params={"category": "Нет-такой"},
+        headers=headers,
+    )
+    assert filtered.status_code == 200
+    assert filtered.json() == []
+
+    # Гость — 401.
+    assert client.get("/api/client/menu-items").status_code == 401

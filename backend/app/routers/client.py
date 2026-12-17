@@ -8,6 +8,7 @@ kiosk-token (навигация goto_preset, FEATURE-interactive-screens.md §1)
 import secrets
 import uuid
 from datetime import datetime, timezone
+from typing import Optional
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
@@ -15,6 +16,7 @@ from sqlalchemy import select
 from app.auth import CurrentKiosk, DbSession
 from app.models import Kiosk, KioskEvent, Preset
 from app.schemas.auth import OkResponse
+from app.schemas.menu import MenuItemOut
 from app.schemas.client import (
     ActivateRequest,
     ActivateResponse,
@@ -22,6 +24,7 @@ from app.schemas.client import (
     ClientPresetPayload,
     HeartbeatRequest,
 )
+from app.services import menu_service
 from app.services.preset_service import (
     build_client_preset,
     build_preset_payload,
@@ -130,3 +133,19 @@ def post_event(
     )
     db.commit()
     return OkResponse()
+
+
+@router.get("/menu-items", response_model=list[MenuItemOut])
+def get_menu_items(
+    kiosk: CurrentKiosk,
+    db: DbSession,
+    category: Optional[str] = None,
+) -> list[MenuItemOut]:
+    """Блюда для виджета `menu` у нативных клиентов (Windows/Android).
+
+    Аналог GET /api/display/menu-items (тот — для сессии веб-вьюера);
+    здесь доступ по X-Kiosk-Token. query `category` — опциональный
+    фильтр по категории.
+    """
+    items = menu_service.list_menu_items(db, category)
+    return [menu_service.menu_item_out(db, item) for item in items]

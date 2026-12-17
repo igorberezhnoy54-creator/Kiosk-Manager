@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Передний план адаптивной иконки (v1.1.0): «экран с кнопкой воспроизведения».
+     Safe zone адаптивной иконки — центральные 66dp из 108dp; графика
+     (рамка 30..78 × 38..70 со stroke 4.5) целиком внутри неё. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Рамка экрана (скруглённый прямоугольник, обводка) -->
+    <path
+        android:pathData="M34,38 L74,38 A4,4 0 0 1 78,42 L78,66 A4,4 0 0 1 74,70 L34,70 A4,4 0 0 1 30,66 L30,42 A4,4 0 0 1 34,38 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4.5"
+        android:strokeLineJoin="round" />
+    <!-- Play-треугольник -->
+    <path
+        android:pathData="M49,47 L49,61 L61,54 Z"
+        android:fillColor="#FFFFFF" />
+</vector>

@@ -565,3 +565,50 @@ npm install, npm create, gradle init, alembic autogenerate) не
 выполнялись; синтаксис проверен статически. Runtime-прогон
 ( pytest, сборка admin, gradle assemble, electron-builder )
 возможен после установки зависимостей на целевых машинах.
+
+---
+
+## ADR-011 — Клиенты v1.1.0: все типы слотов на нативных клиентах, меню по kiosk-токену, опрос 20с
+
+(2026-12-17)
+
+**Проблема.** Клиенты Windows/Android рендерили только 7 из 12 типов
+слотов (часы, бегущая строка, обратный отсчёт, слайд-шоу, меню падали в
+«Неизвестный тип слота»). Полный ре-рендер на каждый опрос
+(innerHTML='') перезапускал видео/аудио-плееры. Опрос пресетов медленный
+(60 с). У нативных клиентов не было доступа к данным меню:
+/api/display/menu-items требует сессию админки, а у клиентов только
+X-Kiosk-Token.
+
+**Решение.**
+- Виджеты отображения (часы/тикер/отсчёт/слайд-шоу — паритет с
+  DisplayWidgets.tsx админки) и меню (паритет с DisplayMenuBoard.tsx)
+  вынесены в отдельные файлы: Windows renderer/widgets.js + slot-menu.js
+  (+ widgets.css, slot-menu.css); Android assets/widgets.js +
+  kiosk-menu.js (+ widgets.css, menu.css). Таймеры виджетов — в реестре,
+  гасятся при перерисовке (KioskWidgets.reset()).
+- Новый эндпоинт **GET /api/client/menu-items** (X-Kiosk-Token, query
+  category) — данные меню для нативных клиентов (см. API.md).
+- **Сигнатура payload**: перерисовка только при реальном изменении
+  контента — Windows (app.js: lastSignature/payloadSignature), Android
+  (PresetRenderer.render: сравнение с lastEmitted). Плееры не
+  перезапускаются на одинаковых опросах.
+- **Ускорение опроса**: 60с/30с → **20с** у нативных клиентов и веб-
+  вьюера (app.js, MainActivity, Display.tsx POLL_INTERVAL_MS).
+- Android: media[].url payload'а абсолютизируется в PresetRenderer
+  (слайд-шоу ломался на относительных /media/... в
+  file:///android_asset/).
+- **Иконки приложений**: Windows — resources/icon.ico (electron-builder
+  + NSIS); Android — адаптивная иконка (векторный foreground «экран +
+  play» + фон #1D4ED8; minSdk 26 → mipmap-anydpi-v26, PNG не нужны).
+- Видео-слоты: loop/mute уважают content.loop/content.mute (паритет с
+  SlotRenderer админки), preload='auto'.
+- Версии: Windows/Android **1.1.0** (Android versionCode 2). Страница
+  «Клиенты» показывает и новые, и прежние (1.0.0) версии. Клиент RED OS
+  не менялся — его контент рендерит серверный веб-киоск (обновления
+  приходят с сервера).
+
+**Проверка.** pytest 197 passed (+1 тест menu-items); admin tsc чистый;
+Android APK собран (подпись v2 CN=Kiosk Manager, иконка и новые ассеты
+внутри); Windows NSIS 1.1.0 собран (иконка применена); все 5 загрузок на
+странице «Клиенты» проверены вживую.

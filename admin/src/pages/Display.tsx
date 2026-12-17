@@ -58,7 +58,9 @@ interface DisplayPayload {
   media: DisplayMedia[];
 }
 
-const POLL_INTERVAL_MS = 30_000;
+// v1.1.0: опрос 30с → 20с — пресеты отрабатывают быстрее (паритет с
+// нативными клиентами Windows/Android).
+const POLL_INTERVAL_MS = 20_000;
 const CONTROLS_HIDE_MS = 4_000;
 
 export default function Display() {

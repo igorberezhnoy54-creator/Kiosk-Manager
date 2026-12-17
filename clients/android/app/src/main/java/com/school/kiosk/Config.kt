@@ -20,7 +20,7 @@ import androidx.security.crypto.MasterKeys
 object Config {
 
     /** Version reported to /api/client/activate and heartbeats. */
-    const val APP_VERSION: String = "1.0.0"
+    const val APP_VERSION: String = "1.1.0"
 
     private const val TAG = "Config"
     private const val ENCRYPTED_FILE = "kiosk_encrypted_prefs"

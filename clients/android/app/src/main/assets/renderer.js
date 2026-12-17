@@ -152,6 +152,9 @@
     } else if (type === 'form' && window.KioskInteractive) {
       // Interactive screens (§3): fields + tap-input + submit.
       wrapper.appendChild(window.KioskInteractive.makeFormElement(content));
+    } else if (window.KioskWidgets && window.KioskWidgets.SUPPORTED[type]) {
+      // Виджеты v1.1.0 (часы/тикер/отсчёт/слайд-шоу/меню) — widgets.js + kiosk-menu.js.
+      wrapper.appendChild(window.KioskWidgets.make(type, content, mediaMap, '', null));
     } else {
       // Unknown type (also covers button/form if interactive.js failed
       // to load — graceful degradation, the rest of the screen works).
@@ -179,6 +182,8 @@
     const rows = Math.max(1, Number(grid.rows) || 1);
     const orientation = preset && preset.orientation === 'portrait' ? 'portrait' : 'landscape';
 
+    // Таймеры виджетов (часы/отсчёт/слайд-шоу) гасим перед пересборкой DOM.
+    if (window.KioskWidgets && window.KioskWidgets.reset) window.KioskWidgets.reset();
     appEl.innerHTML = '';
 
     const gridEl = document.createElement('div');

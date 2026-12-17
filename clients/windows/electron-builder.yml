@@ -1,5 +1,6 @@
 appId: ru.school.kioskmanager
 productName: Kiosk Manager
+icon: resources/icon.ico
 directories:
   buildResources: resources
 files:

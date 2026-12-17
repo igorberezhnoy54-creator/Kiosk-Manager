@@ -46,7 +46,8 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "MainActivity"
-        private const val PRESET_POLL_INTERVAL_MS = 60_000L
+        // v1.1.0: опрос 60с → 20с — пресеты отрабатывают быстрее.
+        private const val PRESET_POLL_INTERVAL_MS = 20_000L
         private const val HEARTBEAT_INTERVAL_MS = 30_000L
         private const val ASSET_SETUP = "file:///android_asset/setup.html"
         private const val ASSET_ACTIVATION = "file:///android_asset/activation.html"
@@ -313,6 +314,42 @@ class MainActivity : AppCompatActivity() {
         /** setup.html: текущий адрес (предзаполнение при смене адреса). */
         @JavascriptInterface
         fun getServerUrl(): String = Config.serverUrl
+
+        /** kiosk-menu.js: блюда для слота `menu`. Токен киоска лежит в
+         *  Config (в JS не отдаётся) — запрос через Retrofit; результат
+         *  уходит JSON-массивом в window[callbackName]; image_url
+         *  абсолютизируется (Config.apiRoot). */
+        @JavascriptInterface
+        fun fetchMenuItems(category: String, callbackName: String) {
+            if (!callbackName.matches(Regex("[A-Za-z_][A-Za-z0-9_]*"))) return
+            mainScope.launch {
+                val token = Config.apiToken
+                var payload = "[]"
+                if (!token.isNullOrEmpty()) {
+                    runCatching {
+                        val items = ApiClient.api.menuItems(
+                            token, category.ifBlank { null }
+                        )
+                        for (item in items) {
+                            val img = item.image_url
+                            if (!img.isNullOrBlank() && !img.startsWith("http")) {
+                                item.image_url = Config.apiRoot() + img
+                            }
+                        }
+                        payload = ApiClient.gson.toJson(items)
+                    }.onFailure { err ->
+                        Log.w(TAG, "fetchMenuItems failed: ${err.message}")
+                    }
+                }
+                val script = callbackName + "(" + JSONObject.quote(payload) + ")"
+                runOnUiThread {
+                    runCatching { webView.evaluateJavascript(script, null) }
+                        .onFailure { err ->
+                            Log.w(TAG, "fetchMenuItems callback failed", err)
+                        }
+                }
+            }
+        }
 
         private fun showSetupError(message: String) {
             runOnUiThread {

@@ -70,10 +70,11 @@ export default function Clients() {
         Клиенты
       </Typography.Title>
       <Typography.Text type="secondary">
-        Клиентские приложения для терминалов-киосков. RED OS — готовый
-        установщик (браузер в режиме киоск + systemd-сервис). Windows и
-        Android — исходный код: соберите инсталлятор / APK на своей машине
-        (нужны Electron+electron-builder / Android SDK+Gradle).
+        Клиентские приложения для терминалов-киосков: готовые установщики
+        Windows (NSIS .exe), Android (APK) и RED OS (tar.gz + install.sh).
+        Адрес сервера вводится вручную после установки (экран настройки при
+        первом запуске). Ниже — актуальные версии; предыдущие версии
+        доступны для скачивания наравне.
       </Typography.Text>
 
       {clientsQuery.isError ? (

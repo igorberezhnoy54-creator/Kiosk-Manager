@@ -1,0 +1,167 @@
+/* Kiosk Manager — стили виджетов и интерактивного меню (v1.1.0).
+   Порт из админки (admin/src/styles/main.css; контракт
+   FEATURE-widgets-menu.md) —parity виджетов между веб-киоском и
+   нативными клиентами. Подключается после styles.css.
+   Вместо inset:0 — явные top/right/bottom/left (старые WebView). */
+
+/* Заглушка пустого виджета */
+.widget-slot-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: #9ca3af;
+  font-size: clamp(0.9rem, 3vmin, 1.4rem);
+  text-align: center;
+}
+
+/* Часы */
+
+.widget-clock {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  color: #fff;
+  overflow: hidden;
+}
+
+.widget-clock-time {
+  font-size: clamp(2rem, 10vmin, 7rem);
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.widget-clock-date {
+  font-size: clamp(0.9rem, 3vmin, 2rem);
+  color: rgba(255, 255, 255, 0.7);
+  text-align: center;
+}
+
+/* Бегущая строка */
+
+.widget-ticker {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  color: #fff;
+}
+
+.widget-ticker-track {
+  display: flex;
+  flex-shrink: 0;
+  width: max-content;
+  white-space: nowrap;
+  animation-name: ticker-scroll;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.widget-ticker-item {
+  white-space: nowrap;
+  padding-right: 3em;
+  font-size: clamp(1.2rem, 5vmin, 3.5rem);
+  line-height: 1.2;
+}
+
+@keyframes ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    /* Контент дублируется дважды — сдвиг на -50% даёт бесшовный цикл. */
+    transform: translateX(-50%);
+  }
+}
+
+/* Обратный отсчёт */
+
+.widget-countdown {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  color: #fff;
+  padding: 8px;
+  overflow: hidden;
+}
+
+.widget-countdown-label {
+  font-size: clamp(0.9rem, 3vmin, 1.8rem);
+  color: rgba(255, 255, 255, 0.75);
+  text-align: center;
+}
+
+.widget-countdown-row {
+  display: flex;
+  gap: clamp(6px, 1.5vmin, 16px);
+}
+
+.widget-countdown-segment {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 0.3em 0.5em;
+  min-width: 2.4em;
+}
+
+.widget-countdown-value {
+  font-size: clamp(1.4rem, 7vmin, 4.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.widget-countdown-unit {
+  font-size: clamp(0.65rem, 2vmin, 1.1rem);
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.widget-countdown-finished-text {
+  font-size: clamp(1.4rem, 6vmin, 4rem);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Слайд-шоу (кроссфейд) */
+
+.widget-slideshow {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+.widget-slideshow-slide {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.widget-slideshow-slide-active {
+  opacity: 1;
+}

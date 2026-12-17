@@ -300,6 +300,14 @@ text/html), но и виджетами: `clock`, `ticker`, `countdown`, `slidesh
 
 Ответ: `{"ok": true}`. Пишет в `kiosk_events`.
 
+### GET /api/client/menu-items
+
+Заголовок `X-Kiosk-Token`. Список блюд `MenuItemOut` для интерактивного
+меню (виджет `menu`, docs/FEATURE-widgets-menu.md §1). Аналог
+`GET /api/display/menu-items` (тот — для сессии веб-вьюера); здесь данные
+выдаются нативным клиентам (Windows/Android), у которых нет сессии
+админки. Query `category` — опциональный фильтр по категории.
+
 ## Коды ошибок
 
 - 400 — невалидный запрос
