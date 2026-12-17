@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Kiosk Manager — Настройка сервера</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0f172a; color: #e2e8f0;
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif; }
+  .wrap { min-height: 100%; display: flex; align-items: center; justify-content: center;
+    padding: 24px; box-sizing: border-box; }
+  .card { width: 100%; max-width: 480px; background: #1e293b; border: 1px solid #334155;
+    border-radius: 16px; padding: 32px; box-sizing: border-box; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p.sub { color: #94a3b8; margin: 0 0 24px; font-size: 14px; line-height: 1.5; }
+  label { display: block; font-size: 13px; color: #cbd5e1; margin: 0 0 8px; }
+  input { width: 100%; box-sizing: border-box; padding: 13px 15px; font-size: 16px;
+    border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #f1f5f9;
+    outline: none; }
+  input:focus { border-color: #38bdf8; }
+  button { margin-top: 20px; width: 100%; padding: 14px; font-size: 16px; font-weight: 600;
+    border: none; border-radius: 10px; background: #0ea5e9; color: #fff; cursor: pointer; }
+  button:active { background: #0284c7; }
+  .err { margin-top: 14px; color: #fca5a5; font-size: 13px; min-height: 18px; }
+  .hint { margin-top: 10px; color: #64748b; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>Настройка киоска</h1>
+    <p class="sub">Введите адрес сервера Kiosk Manager (админ-панель и веб-киоск).
+      Адрес задаётся вручную после установки и сохраняется на этом компьютере.</p>
+    <label for="url">Адрес сервера</label>
+    <input id="url" type="url" placeholder="http://192.168.1.10:8000"
+      autocomplete="off" spellcheck="false">
+    <button id="save" onclick="save()">Сохранить и продолжить</button>
+    <div class="err" id="err"></div>
+    <div class="hint">Пример: http://192.168.1.10:8000. Повторный вызов настройки: Ctrl+Shift+S.</div>
+  </div>
+</div>
+<script>
+  async function save() {
+    var url = document.getElementById('url').value.trim();
+    var err = document.getElementById('err');
+    err.textContent = '';
+    if (!url) { err.textContent = 'Введите адрес сервера.'; return; }
+    if (!/^https?:\/\//i.test(url)) {
+      err.textContent = 'Адрес должен начинаться с http:// или https://';
+      return;
+    }
+    try {
+      var res = await window.api.saveConfig(url);
+      if (res && !res.ok) err.textContent = 'Не удалось сохранить: ' + (res.error || '');
+    } catch (e) { err.textContent = 'Ошибка: ' + e; }
+  }
+  // Prefill the current address (when re-opening setup via Ctrl+Shift+S).
+  (async function prefill() {
+    try {
+      var cfg = await window.api.getConfig();
+      if (cfg && cfg.api_base) document.getElementById('url').value = cfg.api_base;
+    } catch (e) { /* мост ещё не готов — игнорируем */ }
+  })();
+</script>
+</body>
+</html>

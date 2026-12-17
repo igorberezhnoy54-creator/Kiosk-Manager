@@ -1,0 +1,290 @@
+/* Kiosk Manager — Android client styles (Phase 6, interactive screens Phase 7).
+   [Agent: Client-Android]
+   Split out of renderer.html so each asset stays under the 400-line project
+   limit. Identical rendering rules to clients/windows/renderer/styles.css
+   (grid + slots + offline badge + button/form/back); activation styling
+   lives in activation.html instead. */
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #000;
+  color: #eee;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+/* ---------- Preset canvas ---------- */
+
+/* Full-screen centering wrapper: letterboxes the aspect-locked canvas
+   (black background around it), matching the web viewer/editor layout. */
+#app {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+}
+
+.kiosk-grid {
+  display: grid;
+  position: relative; /* canvas: containing block for free-form (.slot--free) slots */
+  gap: 2px;
+  background: #000;
+}
+
+/* Aspect-locked canvas fitted into the screen (letterbox), same rule as
+   the web viewer/editor: landscape 16:9, portrait 9:16. Free-form
+   percentages (left/top/width/height) resolve against this canvas.
+   Identical rules in clients/windows/renderer/styles.css. */
+.kiosk-grid--landscape {
+  aspect-ratio: 16 / 9;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+}
+
+.kiosk-grid--portrait {
+  aspect-ratio: 9 / 16;
+  width: min(100vw, calc(100vh * 9 / 16));
+  height: min(100vh, calc(100vw * 16 / 9));
+}
+
+.slot {
+  position: relative;
+  overflow: hidden;
+  background: #111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Free-form slot: absolute positioning by x/y/width/height % over the
+   canvas (FEATURE-freeform-editor.md §3); left/top/width/height and
+   z-index are set inline by makeSlotElement. Identical rule in
+   clients/windows/renderer/styles.css. */
+.slot--free {
+  position: absolute;
+}
+
+/* URL slots: iframe fills the whole cell */
+.slot--url iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}
+
+/* HTML slots: sandboxed iframe with srcdoc */
+.slot--html iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}
+
+/* Image slots */
+.slot--image img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Video slots */
+.slot--video video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Text slots */
+.slot--text {
+  padding: 4vmin;
+  text-align: center;
+  word-break: break-word;
+}
+
+.slot--text .slot-text {
+  line-height: 1.25;
+}
+
+.slot-text--xl { font-size: 7vw; }
+.slot-text--lg { font-size: 5vw; }
+.slot-text--md { font-size: 3vw; }
+.slot-text--sm { font-size: 1.8vw; }
+
+.slot--text.align-left   { justify-content: flex-start; text-align: left; }
+.slot--text.align-center { justify-content: center; text-align: center; }
+.slot--text.align-right  { justify-content: flex-end; text-align: right; }
+.slot--text.align-top    { align-items: flex-start; }
+.slot--text.align-middle { align-items: center; }
+.slot--text.align-bottom { align-items: flex-end; }
+
+.slot-error {
+  color: #f28b82;
+  font-size: 2vw;
+  padding: 1rem;
+  text-align: center;
+}
+
+/* ---------- Offline badge ---------- */
+
+.offline-badge {
+  display: none;
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 9999;
+  padding: 6px 14px;
+  border-radius: 6px;
+  background: #f9c74f;
+  color: #1a1a1a;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.offline-badge.visible {
+  display: block;
+}
+
+/* ---------- Interactive screens (FEATURE-interactive-screens.md) ---------- */
+/* Button slots (§1) and form slots (§3); identical rules live in the
+   Windows client's renderer/styles.css for parity. */
+
+.slot--button { background: transparent; padding: 0; }
+
+.kiosk-button {
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-radius: 10px;
+  background: #2f6fed;
+  color: #fff;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+.kiosk-button:active { filter: brightness(1.2); }
+
+/* Back button: goto_preset screen stack (PresetRenderer drives
+   window.setBackVisible). */
+.back-button {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 9998;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(23, 23, 27, 0.9);
+  color: #f0f0f0;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.back-button[hidden] { display: none; }
+
+/* Form slots: the slot scrolls when the form is taller than the cell. */
+.slot--form {
+  align-items: stretch;
+  justify-content: flex-start;
+  overflow-y: auto;
+  background: #141418;
+}
+.kiosk-form {
+  width: 100%;
+  padding: 3vmin;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6vmin;
+}
+.kiosk-form-title { font-size: 3vmin; font-weight: 700; color: #f0f0f0; }
+.kiosk-form-field { display: flex; flex-direction: column; gap: 0.6vmin; }
+.kiosk-form-label { font-size: 1.8vmin; color: #b8b8c2; }
+.kiosk-form-required { color: #f28b82; }
+
+.kiosk-input,
+.kiosk-textarea {
+  padding: 1vmin 1.4vmin;
+  border: 1px solid #3a3a45;
+  border-radius: 6px;
+  background: #101014;
+  color: #f0f0f0;
+  font-size: 1.8vmin;
+  font-family: inherit;
+  outline: none;
+}
+.kiosk-textarea { min-height: 9vmin; resize: none; }
+.kiosk-input:focus, .kiosk-textarea:focus { border-color: #4f8cff; }
+
+/* Required-field highlight after a failed client-side validation (§3). */
+.kiosk-field-invalid .kiosk-input,
+.kiosk-field-invalid .kiosk-textarea,
+.kiosk-field-invalid .kiosk-rating,
+.kiosk-field-invalid .kiosk-choice {
+  border-color: #f28b82;
+  box-shadow: 0 0 0 1px #f28b82;
+}
+
+/* rating: tap-to-select stars 1..max */
+.kiosk-rating { display: flex; gap: 1vmin; }
+.kiosk-rating-star {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: #55555f;
+  font-size: 3.6vmin;
+  line-height: 1;
+  cursor: pointer;
+}
+.kiosk-rating-star.selected { color: #f9c74f; }
+
+/* choice: tap-to-select options */
+.kiosk-choice { display: flex; flex-wrap: wrap; gap: 1vmin; }
+.kiosk-choice-option {
+  padding: 1vmin 2.2vmin;
+  border: 1px solid #3a3a45;
+  border-radius: 999px;
+  background: #101014;
+  color: #e6e6ee;
+  font-size: 1.8vmin;
+  font-family: inherit;
+  cursor: pointer;
+}
+.kiosk-choice-option.selected {
+  background: #2f6fed;
+  border-color: #2f6fed;
+  color: #fff;
+}
+
+.kiosk-form-submit {
+  align-self: flex-start;
+  margin-top: 0.6vmin;
+  padding: 1.4vmin 3.4vmin;
+  border: none;
+  border-radius: 8px;
+  background: #2f6fed;
+  color: #fff;
+  font-size: 2vmin;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+.kiosk-form-submit:disabled { background: #33405c; color: #8a8f9c; cursor: default; }
+.kiosk-form-error { min-height: 2vmin; font-size: 1.7vmin; color: #f28b82; }
+.kiosk-form-success {
+  width: 100%;
+  padding: 3vmin;
+  font-size: 2.6vmin;
+  color: #9be29b;
+  text-align: center;
+}

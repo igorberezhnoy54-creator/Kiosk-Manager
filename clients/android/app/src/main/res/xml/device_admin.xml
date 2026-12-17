@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Device admin policies for the kiosk client (Phase 6 addition).
+  Required by the AndroidManifest meta-data reference; minimal policy set:
+  force-lock lets the admin lock the screen remotely.
+-->
+<device-admin xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-policies>
+        <force-lock />
+    </uses-policies>
+</device-admin>

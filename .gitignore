@@ -1,0 +1,59 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg
+
+# --- Node / frontend ---
+node_modules/
+admin/dist/
+*.tsbuildinfo
+.vite/
+
+# --- Env / secrets ---
+.env
+.env.*
+!.env.example
+backend/.env
+
+# --- Локальные данные ---
+*.db
+*.sqlite
+*.sqlite3
+media-dev/
+media/
+
+# --- IDE / OS ---
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# --- Build artifacts ---
+clients/windows/dist/
+clients/windows/node_modules/
+clients/android/.gradle/
+clients/android/build/
+clients/android/app/build/
+clients/android/local.properties
+
+# --- Android signing (сгенерированный keystore + учётные данные) ---
+# Храни вне репозитория: без него release-APK собирается без подписи.
+clients/android/keystore/
+clients/android/keystore.properties
+
+# --- clients/dist: бинарники инсталляторов воспроизводимы (сборка),
+#     в репозитории храним только manifest.json (метаданные релизов) ---
+!clients/dist/
+clients/dist/*.exe
+clients/dist/*.apk
+clients/dist/*.tar.gz

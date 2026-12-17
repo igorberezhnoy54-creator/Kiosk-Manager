@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self' http: https: blob: data:; script-src 'self' 'unsafe-inline' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' http: https: data: blob:; media-src 'self' http: https: data: blob:; frame-src http: https:;">
+  <title>Kiosk Manager</title>
+  <!-- Styling and logic are split into assets (renderer.css,
+       interactive.js, renderer.js) so each file stays under the 400-line
+       project limit; the structure mirrors the Windows client
+       (index.html + styles.css + slot-content.js + app.js). The file:
+       scheme sources let the CSP match file:///android_asset/
+       subresources; 'self'/'unsafe-inline' are kept as fallbacks.
+       Kotlin-facing globals: window.applyPreset / setOffline (renderer.js),
+       window.setApiBase / setBackVisible / KioskInteractive
+       (interactive.js), window.Android (JS bridge, MainActivity). -->
+  <link rel="stylesheet" href="renderer.css">
+</head>
+<body>
+  <!-- Offline badge: fixed corner indicator, hidden by default -->
+  <div id="offline-badge" class="offline-badge" aria-hidden="true">оффлайн</div>
+
+  <!-- Back button for goto_preset navigation (FEATURE-interactive-screens.
+       md §1): visibility driven by PresetRenderer via window.setBackVisible. -->
+  <button id="back-button" class="back-button" type="button" hidden>&larr; Назад</button>
+
+  <!-- Main preset grid container -->
+  <div id="app"></div>
+
+  <script src="interactive.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,1149 @@
+/* Базовые стили админки Kiosk Manager */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}
+
+body {
+  background: #f0f2f5;
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+}
+
+/* Layout */
+
+.app-logo {
+  color: #fff;
+  font-weight: 600;
+  font-size: 16px;
+  text-align: center;
+  padding: 16px 8px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+/* Страница входа */
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1677ff 0%, #69b1ff 100%);
+  padding: 24px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+/* Редактор пресета: сетка слотов */
+
+.slot-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.slot-cell {
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  background: #fff;
+  padding: 10px;
+  min-height: 92px;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.slot-cell:hover {
+  border-color: #91caff;
+}
+
+.slot-cell-selected {
+  border-color: #1677ff;
+  box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.15);
+}
+
+.slot-cell-type {
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 6px;
+  color: #1677ff;
+}
+
+.slot-cell-text {
+  font-size: 12px;
+  color: #595959;
+  word-break: break-all;
+}
+
+/* Превью пресета */
+
+.preset-preview {
+  width: 100%;
+  background: #0f1115;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.preview-grid {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+}
+
+.preview-slot {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.preview-slot-empty {
+  color: #9ca3af;
+  border: 1px dashed #4b5563;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.preview-media {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+  display: block;
+  background: #000;
+}
+
+.preview-text {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  color: #fff;
+  padding: 4px;
+  word-break: break-word;
+  overflow: hidden;
+}
+
+/* Медиа */
+
+.media-thumb {
+  max-width: 160px;
+  max-height: 90px;
+  border-radius: 4px;
+  border: 1px solid #d9d9d9;
+  object-fit: cover;
+  display: block;
+}
+
+.media-table-thumb {
+  width: 48px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 4px;
+  display: block;
+}
+
+/* Журнал событий */
+
+.event-payload {
+  margin: 0;
+  font-size: 12px;
+  background: #fafafa;
+  padding: 8px;
+  border-radius: 4px;
+  max-height: 240px;
+  overflow: auto;
+}
+
+/* Веб-вьюер контента (страница /display, роль display) */
+
+.display-root {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background: #0f1115;
+  overflow: hidden;
+  /* Контейнер для cqw-юнитов: шрифты кнопок/форм масштабируются
+     вместе с вьюером (grid-фолбэк legacy). */
+  container-type: inline-size;
+}
+
+.display-grid {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+}
+
+.display-cell {
+  position: relative;
+  overflow: hidden;
+  background: #16181d;
+  border-radius: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.display-media {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #000;
+}
+
+img.display-media,
+video.display-media {
+  object-fit: cover;
+}
+
+.display-text {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  color: #fff;
+  padding: 12px;
+  line-height: 1.2;
+  word-break: break-word;
+  overflow: hidden;
+}
+
+.display-slot-empty {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed #343a46;
+  border-radius: 6px;
+}
+
+.display-slot-empty-label {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.display-controls {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 14px;
+  background: rgba(15, 17, 21, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  z-index: 50;
+  transition: opacity 0.3s ease;
+}
+
+.display-controls-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.display-meta {
+  color: rgba(255, 255, 255, 0.65) !important;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.display-status {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0f1115;
+  color: #9ca3af;
+  font-size: 16px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Виджеты веб-вьюера /display (kiosk/docs/FEATURE-widgets-menu.md).  */
+/* Тёмная тема вьюера: фон ячеек .display-cell тёмный, текст светлый. */
+/* ------------------------------------------------------------------ */
+
+.widget-slot-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6b7280;
+  font-size: 14px;
+  text-align: center;
+  padding: 8px;
+}
+
+/* Часы */
+
+.widget-clock {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  color: #fff;
+  overflow: hidden;
+}
+
+.widget-clock-time {
+  font-size: clamp(2rem, 10vmin, 7rem);
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.widget-clock-date {
+  font-size: clamp(0.9rem, 3vmin, 2rem);
+  color: rgba(255, 255, 255, 0.7);
+  text-align: center;
+}
+
+/* Бегущая строка */
+
+.widget-ticker {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  color: #fff;
+}
+
+.widget-ticker-track {
+  display: flex;
+  flex-shrink: 0;
+  width: max-content;
+  white-space: nowrap;
+  animation-name: ticker-scroll;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.widget-ticker-item {
+  white-space: nowrap;
+  padding-right: 3em;
+  font-size: clamp(1.2rem, 5vmin, 3.5rem);
+  line-height: 1.2;
+}
+
+@keyframes ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    /* Контент дублируется дважды — сдвиг на -50% даёт бесшовный цикл. */
+    transform: translateX(-50%);
+  }
+}
+
+/* Обратный отсчёт */
+
+.widget-countdown {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  color: #fff;
+  padding: 8px;
+  overflow: hidden;
+}
+
+.widget-countdown-label {
+  font-size: clamp(0.9rem, 3vmin, 1.8rem);
+  color: rgba(255, 255, 255, 0.75);
+  text-align: center;
+}
+
+.widget-countdown-row {
+  display: flex;
+  gap: clamp(6px, 1.5vmin, 16px);
+}
+
+.widget-countdown-segment {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 0.3em 0.5em;
+  min-width: 2.4em;
+}
+
+.widget-countdown-value {
+  font-size: clamp(1.4rem, 7vmin, 4.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.widget-countdown-unit {
+  font-size: clamp(0.65rem, 2vmin, 1.1rem);
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.widget-countdown-finished-text {
+  font-size: clamp(1.4rem, 6vmin, 4rem);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Слайд-шоу (кроссфейд) */
+
+.widget-slideshow {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+.widget-slideshow-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.widget-slideshow-slide-active {
+  opacity: 1;
+}
+
+/* Интерактивное меню столовой */
+
+.menu-board {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  color: #fff;
+  overflow: hidden;
+}
+
+.menu-board-status {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9ca3af;
+  font-size: 15px;
+  gap: 10px;
+}
+
+.menu-board-status-error {
+  color: #f87171;
+}
+
+.menu-board-retry {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+  color: #fff;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+.menu-category-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.menu-category-chip {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  color: #e5e7eb;
+  padding: 4px 14px;
+  font-size: clamp(0.8rem, 2vmin, 1.1rem);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.menu-category-chip:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.menu-category-chip-active {
+  background: #1677ff;
+  border-color: #1677ff;
+  color: #fff;
+}
+
+.menu-board-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.menu-category-section {
+  margin-bottom: 14px;
+}
+
+.menu-category-title {
+  margin: 0 0 8px;
+  font-size: clamp(1rem, 3vmin, 1.6rem);
+  font-weight: 600;
+  color: #fff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding-bottom: 4px;
+}
+
+.menu-card-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.menu-card {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 8px;
+  color: #fff;
+  cursor: pointer;
+  overflow: hidden;
+  min-width: 0;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.menu-card:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.menu-card--unavailable {
+  opacity: 0.55;
+}
+
+.menu-card-image {
+  width: clamp(56px, 12vmin, 110px);
+  height: clamp(56px, 12vmin, 110px);
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.menu-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.menu-card-name {
+  font-weight: 600;
+  font-size: clamp(0.9rem, 2.5vmin, 1.3rem);
+  line-height: 1.25;
+}
+
+.menu-card-badge,
+.menu-detail-badge {
+  display: inline-block;
+  margin-left: 8px;
+  background: #7f1d1d;
+  color: #fecaca;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 0.72em;
+  font-weight: 500;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.menu-card-description {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: clamp(0.75rem, 2vmin, 1rem);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.menu-card-price {
+  margin-top: auto;
+  font-weight: 700;
+  color: #fbbf24;
+  font-size: clamp(0.9rem, 2.5vmin, 1.3rem);
+  white-space: nowrap;
+}
+
+.menu-board-refresh {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 5;
+  background: rgba(15, 17, 21, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.85);
+  padding: 4px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.menu-board-refresh:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Детали блюда (раскрытие по тапу) */
+
+.menu-detail-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.65);
+  padding: 12px;
+}
+
+.menu-detail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #1f232b;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  padding: 18px;
+  max-width: 92%;
+  max-height: 92%;
+  overflow-y: auto;
+  color: #fff;
+}
+
+.menu-detail-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+.menu-detail-close:hover {
+  color: #fff;
+}
+
+.menu-detail-image {
+  width: 100%;
+  max-height: 38vh;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.menu-detail-category {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.85em;
+}
+
+.menu-detail-name {
+  font-size: clamp(1.2rem, 4vmin, 2rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.menu-detail-description {
+  color: rgba(255, 255, 255, 0.8);
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+
+.menu-detail-price {
+  font-size: clamp(1.4rem, 4.5vmin, 2.2rem);
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+/* ------------------------------------------------------------------ */
+/* Свободный редактор пресетов (kiosk/docs/FEATURE-freeform-editor.md) */
+/* WYSIWYG-канвас: палитра, элементы, инспектор, слои.                 */
+/* ------------------------------------------------------------------ */
+
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.editor-layout {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.editor-side {
+  width: 280px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.editor-center {
+  flex: 1;
+  min-width: 0;
+}
+
+.editor-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 480px;
+}
+
+.editor-canvas {
+  position: relative;
+  overflow: hidden;
+  background: #0f1115;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.editor-canvas-snap {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 5% 5%;
+}
+
+.editor-element {
+  position: absolute;
+  /* clip + margin: контент слота по-прежнему обрезается по границам
+     элемента, но угловые маркеры resize (вынесены за край на 5px) не
+     обрезаются и остаются видимыми/кликабельными целиком. На браузерах
+     без поддержки overflow-clip-margin откатывается к прежнему hidden. */
+  overflow: clip;
+  overflow-clip-margin: 6px;
+  cursor: move;
+}
+
+.editor-element > * {
+  pointer-events: none;
+}
+
+.editor-element-selected {
+  box-shadow: 0 0 0 2px #1677ff;
+}
+
+.resize-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  border: 1px solid #1677ff;
+  border-radius: 2px;
+  pointer-events: auto;
+  z-index: 10;
+}
+
+.resize-handle-nw {
+  top: -5px;
+  left: -5px;
+  cursor: nwse-resize;
+}
+
+.resize-handle-ne {
+  top: -5px;
+  right: -5px;
+  cursor: nesw-resize;
+}
+
+.resize-handle-sw {
+  bottom: -5px;
+  left: -5px;
+  cursor: nesw-resize;
+}
+
+.resize-handle-se {
+  bottom: -5px;
+  right: -5px;
+  cursor: nwse-resize;
+}
+
+.element-palette-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.layers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.layer-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.layer-item:hover {
+  background: #f0f5ff;
+}
+
+.layer-item-selected {
+  border-color: #1677ff;
+  background: #e6f4ff;
+}
+
+.layer-item-label {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inspector-geometry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (max-width: 1100px) {
+  .editor-layout {
+    flex-direction: column;
+  }
+
+  .editor-side {
+    width: 100%;
+  }
+}
+
+/* Веб-вьюер: free-form канвас (абсолютное позиционирование элементов). */
+
+.display-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.display-canvas {
+  position: relative;
+  overflow: hidden;
+  background: #0f1115;
+  /* Контейнер для cqw-юнитов: интерактивные элементы (button/form)
+     масштабируются относительно размера канваса, а не окна. */
+  container-type: inline-size;
+}
+
+.display-element {
+  position: absolute;
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------------ */
+/* Интерактивные экраны: button и form (FEATURE-interactive-screens). */
+/* Тёмная тема вьюера; cqw-юниты — масштаб от канваса (.display-canvas  */
+/* и .display-root объявлены контейнерами inline-size).               */
+/* ------------------------------------------------------------------ */
+
+.display-button {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 12px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: clamp(14px, 2.2cqw, 40px);
+  font-weight: 600;
+  font-family: inherit;
+  line-height: 1.2;
+  text-align: center;
+  word-break: break-word;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+
+.display-button:hover {
+  filter: brightness(1.12);
+}
+
+.display-button:active {
+  transform: scale(0.97);
+}
+
+/* Превью в редакторе: кнопка не кликабельна (только вид). */
+.display-button-preview {
+  cursor: default;
+}
+
+.display-button-preview:hover {
+  filter: none;
+}
+
+.display-button-preview:active {
+  transform: none;
+}
+
+/* --- Форма --- */
+
+.display-form {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1cqw, 16px);
+  padding: clamp(10px, 1.6cqw, 24px);
+  box-sizing: border-box;
+  background: #16181d;
+  border-radius: 10px;
+  color: #e5e7eb;
+  font-size: clamp(13px, 1.6cqw, 26px);
+  overflow-y: auto;
+}
+
+.display-form-title {
+  font-size: 1.25em;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.display-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1cqw, 14px);
+}
+
+.display-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.display-form-label {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.95em;
+}
+
+/* Обязательные поля подсвечиваются (контракт §3). */
+.display-form-field-required .display-form-label::after {
+  content: ' *';
+  color: #f87171;
+}
+
+.display-form-input,
+.display-form-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5em 0.7em;
+  border: 1px solid #343a46;
+  border-radius: 8px;
+  background: #0f1115;
+  color: #ffffff;
+  font-size: 1em;
+  font-family: inherit;
+}
+
+.display-form-textarea {
+  min-height: 3.5em;
+  resize: vertical;
+}
+
+.display-form-input:focus,
+.display-form-textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+.display-form-input:disabled,
+.display-form-textarea:disabled,
+.display-form-star:disabled,
+.display-form-choice-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* --- Rating: звёзды 1..max --- */
+
+.display-form-rating {
+  display: flex;
+  gap: 0.25em;
+}
+
+.display-form-star {
+  background: none;
+  border: none;
+  padding: 0.05em 0.1em;
+  font-size: 1.7em;
+  line-height: 1;
+  color: #4b5563;
+  cursor: pointer;
+  transition: color 0.12s ease, transform 0.12s ease;
+}
+
+.display-form-star:hover {
+  transform: scale(1.12);
+}
+
+.display-form-star-active {
+  color: #fbbf24;
+}
+
+/* --- Choice: кнопки из options --- */
+
+.display-form-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+
+.display-form-choice-btn {
+  padding: 0.4em 0.9em;
+  border: 1px solid #343a46;
+  border-radius: 999px;
+  background: #0f1115;
+  color: #e5e7eb;
+  font-size: 1em;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.display-form-choice-btn:hover {
+  border-color: #2563eb;
+}
+
+.display-form-choice-btn-active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.display-form-choice-btn:disabled:hover {
+  border-color: #343a46;
+}
+
+/* --- Отправка / успех / ошибка --- */
+
+.display-form-submit {
+  margin-top: auto;
+  align-self: flex-start;
+  padding: 0.55em 1.6em;
+  border: none;
+  border-radius: 10px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 1em;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+
+.display-form-submit:hover {
+  filter: brightness(1.12);
+}
+
+.display-form-submit:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.display-form-error {
+  color: #f87171;
+  font-size: 0.95em;
+}
+
+/* Успех после отправки: форма заменена сообщением (контракт §3). */
+.display-form-success {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.display-form-success-text {
+  font-size: 1.4em;
+  font-weight: 600;
+  color: #34d399;
+}

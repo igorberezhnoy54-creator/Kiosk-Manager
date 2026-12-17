@@ -1,0 +1,22 @@
+[Unit]
+Description=Kiosk Manager backend (FastAPI/uvicorn)
+Documentation=file:///opt/kiosk-manager/README_DEPLOY.md
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=kiosk
+Group=kiosk
+WorkingDirectory=/opt/kiosk-manager/backend
+EnvironmentFile=/etc/kiosk-manager/backend.env
+ExecStart=/opt/kiosk-manager/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

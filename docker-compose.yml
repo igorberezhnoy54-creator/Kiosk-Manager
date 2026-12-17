@@ -1,0 +1,67 @@
+# Dev-окружение Kiosk Manager: postgres + backend + admin.
+# Запуск: docker compose up -d --build
+# Переменные — из .env (см. .env.example).
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: kiosk-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kiosk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kiosk_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-kiosk_manager}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - kiosk_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kiosk} -d ${POSTGRES_DB:-kiosk_manager}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: kiosk-backend
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-kiosk}:${POSTGRES_PASSWORD:-kiosk_dev_password}@postgres:5432/${POSTGRES_DB:-kiosk_manager}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me}
+      JWT_ALG: ${JWT_ALG:-HS256}
+      ACCESS_TTL_MIN: ${ACCESS_TTL_MIN:-60}
+      REFRESH_TTL_DAYS: ${REFRESH_TTL_DAYS:-7}
+      MEDIA_ROOT: /var/lib/kiosk-manager/media
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-209715200}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "8000:8000"
+    volumes:
+      - kiosk_media:/var/lib/kiosk-manager/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head &&
+             python scripts/seed.py || true &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  admin:
+    image: node:20-alpine
+    container_name: kiosk-admin
+    working_dir: /app
+    environment:
+      VITE_API_BASE: ${VITE_API_BASE:-/api}
+    volumes:
+      - ./admin:/app
+      - kiosk_admin_node_modules:/app/node_modules
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+
+volumes:
+  kiosk_pgdata:
+  kiosk_media:
+  kiosk_admin_node_modules:

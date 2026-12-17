@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline';">
+  <title>Активация — Kiosk Manager</title>
+  <style>
+    /* Kiosk Manager — Android activation page (Phase 6).
+       Styling mirrors the activation section of
+       clients/windows/renderer/styles.css. */
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #0d0d0f;
+      color: #eee;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    .activation {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0d0d0f;
+    }
+
+    .activation-form {
+      width: min(420px, 90vw);
+      padding: 32px 28px;
+      border-radius: 12px;
+      background: #17171b;
+      border: 1px solid #2a2a33;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .activation-title {
+      margin: 0;
+      font-size: 22px;
+      color: #f0f0f0;
+    }
+
+    .activation-subtitle {
+      margin: 0;
+      font-size: 14px;
+      color: #9a9aa5;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      color: #b8b8c2;
+    }
+
+    .field input {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #3a3a45;
+      background: #101014;
+      color: #f0f0f0;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .field input:focus {
+      border-color: #4f8cff;
+    }
+
+    .activation-submit {
+      margin-top: 8px;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: #2f6fed;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .activation-submit:hover {
+      background: #3d7bf5;
+    }
+
+    .activation-submit:disabled {
+      background: #33405c;
+      color: #8a8f9c;
+      cursor: default;
+    }
+
+    .activation-error {
+      margin: 0;
+      min-height: 18px;
+      font-size: 13px;
+      color: #f28b82;
+    }
+  </style>
+</head>
+<body>
+  <section id="activation" class="activation">
+    <form id="activation-form" class="activation-form" autocomplete="off">
+      <h1 class="activation-title">Активация киоска</h1>
+      <p class="activation-subtitle">Введите серийный номер киоска — он указан в админке (раздел «Киоски»)</p>
+      <label class="field">
+        <span class="field-label">Серийный номер</span>
+        <input id="activation-serial" name="serial" type="text" required
+               placeholder="Например: kiosk-01" spellcheck="false">
+      </label>
+      <label class="field">
+        <span class="field-label">Kiosk ID (UUID — необязательно)</span>
+        <input id="activation-kiosk-id" name="kiosk_id" type="text"
+               placeholder="UUID киоска из админки" spellcheck="false">
+      </label>
+      <button id="activation-submit" class="activation-submit" type="submit">
+        Активировать
+      </button>
+      <p id="activation-error" class="activation-error" role="alert"></p>
+    </form>
+  </section>
+
+  <script>
+    'use strict';
+
+    // Kiosk Manager — Android activation page logic (Phase 6).
+    // [Agent: Client-Android] [Phase 6]
+    //
+    // Bridge contract with MainActivity.KioskWebAppInterface:
+    //   window.Android.activate(kioskId, serial)  — starts
+    //     POST /api/client/activate in Kotlin (coroutines).
+    //   On success Kotlin stores the token and loads renderer.html.
+    //   On failure Kotlin calls window.showActivationError(message)
+    //   via evaluateJavascript to re-enable the button and show text.
+
+    (function () {
+      const form = document.getElementById('activation-form');
+      const kioskIdInput = document.getElementById('activation-kiosk-id');
+      const serialInput = document.getElementById('activation-serial');
+      const submitButton = document.getElementById('activation-submit');
+      const errorEl = document.getElementById('activation-error');
+
+      function showError(message) {
+        if (errorEl) errorEl.textContent = message;
+        if (submitButton) submitButton.disabled = false;
+      }
+
+      // Called from Kotlin on activation failure.
+      window.showActivationError = showError;
+
+      function handleActivate(event) {
+        event.preventDefault();
+        const kioskId = kioskIdInput ? kioskIdInput.value.trim() : '';
+        const serial = serialInput ? serialInput.value.trim() : '';
+
+        if (!serial) {
+          showError('Введите серийный номер киоска.');
+          return;
+        }
+
+        if (!window.Android || typeof window.Android.activate !== 'function') {
+          showError('Мост Android недоступен: откройте страницу в приложении.');
+          return;
+        }
+
+        if (errorEl) errorEl.textContent = '';
+        if (submitButton) submitButton.disabled = true;
+        window.Android.activate(kioskId, serial);
+      }
+
+      if (form) {
+        form.addEventListener('submit', handleActivate);
+      }
+    })();
+  </script>
+</body>
+</html>

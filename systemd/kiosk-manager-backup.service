@@ -1,0 +1,7 @@
+[Unit]
+Description=Kiosk Manager backup service (pg_dump + media rsync), запускается таймером
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/opt/kiosk-manager/deploy/backup.sh

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self' http: https: blob: data:; img-src 'self' http: https: data: blob:; media-src 'self' http: https: data: blob:; frame-src http: https:;">
+  <title>Kiosk Manager</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Offline badge: fixed corner indicator, hidden by default -->
+  <div id="offline-badge" class="offline-badge" aria-hidden="true">оффлайн</div>
+
+  <!-- Back button for goto_preset navigation (FEATURE-interactive-screens.md
+       §1): visible only while the screen stack is non-empty (app.js). -->
+  <button id="back-button" class="back-button" type="button" hidden>&larr; Назад</button>
+
+  <!-- Main preset grid container -->
+  <div id="app"></div>
+
+  <!-- Activation form: hidden by default, shown when kiosk_token is missing -->
+  <section id="activation" class="activation" hidden>
+    <form id="activation-form" class="activation-form" autocomplete="off">
+      <h1 class="activation-title">Активация киоска</h1>
+      <p class="activation-subtitle">Введите серийный номер киоска — он указан в админке (раздел «Киоски»)</p>
+      <label class="field">
+        <span class="field-label">Серийный номер</span>
+        <input id="activation-serial" name="serial" type="text" required
+               placeholder="Например: kiosk-01" spellcheck="false">
+      </label>
+      <label class="field">
+        <span class="field-label">Kiosk ID (UUID — необязательно)</span>
+        <input id="activation-kiosk-id" name="kiosk_id" type="text"
+               placeholder="UUID киоска из админки" spellcheck="false">
+      </label>
+      <button id="activation-submit" class="activation-submit" type="submit">
+        Активировать
+      </button>
+      <p id="activation-error" class="activation-error" role="alert"></p>
+    </form>
+  </section>
+
+  <script src="slot-content.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

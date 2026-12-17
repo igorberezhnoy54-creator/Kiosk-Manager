@@ -1,0 +1,82 @@
+// Kiosk Manager — Android client, app module (Phase 6).
+// [Agent: Client-Android] [Phase 6]
+
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// Подпись release: keystore.properties (в .gitignore) с ключами storeFile /
+// storePassword / keyAlias / keyPassword. Без этого файла release собирается
+// без подписи (app-release-unsigned.apk).
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
+android {
+    namespace 'com.school.kiosk'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.school.kiosk"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    buildFeatures {
+        // ApiClient uses BuildConfig.DEBUG for logging level; AGP 8 does
+        // not generate BuildConfig unless explicitly enabled.
+        buildConfig = true
+    }
+
+    signingConfigs {
+        if (keystorePropsFile.exists()) {
+            release {
+                storeFile rootProject.file(keystoreProps.getProperty('storeFile'))
+                storePassword keystoreProps.getProperty('storePassword')
+                keyAlias keystoreProps.getProperty('keyAlias')
+                keyPassword keystoreProps.getProperty('keyPassword')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // No minification surprises: R8 stays off for this phase.
+            minifyEnabled false
+            shrinkResources false
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.11.0'
+
+    // Networking: Retrofit + Gson converter, OkHttp with logging.
+    implementation 'com.squareup.retrofit2:retrofit:2.11.0'
+    implementation 'com.squareup.retrofit2:converter-gson:2.11.0'
+    implementation 'com.squareup.okhttp3:logging-interceptor:4.12.0'
+
+    // EncryptedSharedPreferences for api_token / kiosk identity / cache.
+    implementation 'androidx.security:security-crypto:1.0.0'
+
+    // Structured concurrency for polling, heartbeat and activation calls.
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+}

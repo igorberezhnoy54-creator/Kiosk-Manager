@@ -1,0 +1,21 @@
+// Kiosk Manager — Android client, project settings (Phase 6).
+// [Agent: Client-Android] [Phase 6]
+
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "KioskManager"
+include ':app'
