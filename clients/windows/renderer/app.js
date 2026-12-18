@@ -6,7 +6,7 @@
 //       + heartbeat (30 s) + offline cache rendering.
 
 (function () {
-  const APP_VERSION = '1.1.0';
+  const APP_VERSION = '1.1.1';
   const PLATFORM = 'windows';
   // v1.1.0: опрос 60с → 20с — пресеты отрабатывают быстрее.
   const PRESET_POLL_INTERVAL_MS = 20000;

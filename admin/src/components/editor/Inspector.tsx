@@ -14,6 +14,7 @@ import {
 import {
   ArrowDownOutlined,
   ArrowUpOutlined,
+  CopyOutlined,
   DeleteOutlined,
   VerticalAlignBottomOutlined,
   VerticalAlignTopOutlined,
@@ -24,8 +25,8 @@ import SlotContentForm from '../SlotContentForm';
 import WidgetSlotConfig from '../WidgetSlotConfig';
 import ButtonConfig from './ButtonConfig';
 import FormBuilder from './FormBuilder';
-import { WIDGET_TYPES } from './layout';
-import type { GeometryPatch, LayerAction } from './layout';
+import { WIDGET_TYPES, alignSlotToCanvas } from './layout';
+import type { AlignDirection, GeometryPatch, LayerAction } from './layout';
 
 interface InspectorProps {
   slot: Slot | null;
@@ -33,8 +34,23 @@ interface InspectorProps {
   onPatchGeometry: (slotId: string, patch: GeometryPatch) => void;
   onPatchContent: (slotId: string, patch: Record<string, unknown>) => void;
   onLayerAction: (slotId: string, action: LayerAction) => void;
+  onDuplicate: (slotId: string) => void;
   onDelete: (slotId: string) => void;
 }
+
+/** Кнопки выравнивания по канвасу (v1.1.1). */
+const ALIGN_OPTIONS: {
+  direction: AlignDirection;
+  label: string;
+  hint: string;
+}[] = [
+  { direction: 'left', label: 'Левый край', hint: 'Прижать к левому краю канваса' },
+  { direction: 'center-x', label: 'Центр по X', hint: 'По горизонтали — по центру' },
+  { direction: 'right', label: 'Правый край', hint: 'Прижать к правому краю канваса' },
+  { direction: 'top', label: 'Верх', hint: 'Прижать к верхнему краю канваса' },
+  { direction: 'center-y', label: 'Центр по Y', hint: 'По вертикали — по центру' },
+  { direction: 'bottom', label: 'Низ', hint: 'Прижать к нижнему краю канваса' },
+];
 
 function GeometryField({
   label,
@@ -69,6 +85,7 @@ export default function Inspector({
   onPatchGeometry,
   onPatchContent,
   onLayerAction,
+  onDuplicate,
   onDelete,
 }: InspectorProps) {
   if (!slot || !slot.id) {
@@ -114,6 +131,27 @@ export default function Inspector({
           />
         </div>
 
+        <Space wrap size={4}>
+          <Typography.Text type="secondary" style={{ width: '100%' }}>
+            Выравнивание по канвасу:
+          </Typography.Text>
+          {ALIGN_OPTIONS.map((option) => (
+            <Tooltip key={option.direction} title={option.hint}>
+              <Button
+                size="small"
+                onClick={() =>
+                  onPatchGeometry(
+                    slotId,
+                    alignSlotToCanvas(slot, option.direction),
+                  )
+                }
+              >
+                {option.label}
+              </Button>
+            </Tooltip>
+          ))}
+        </Space>
+
         <Space wrap>
           <Typography.Text type="secondary">Слой:</Typography.Text>
           <Tooltip title="Наверх">
@@ -146,14 +184,23 @@ export default function Inspector({
           </Tooltip>
         </Space>
 
-        <Button
-          danger
-          size="small"
-          icon={<DeleteOutlined />}
-          onClick={() => onDelete(slotId)}
-        >
-          Удалить элемент
-        </Button>
+        <Space wrap>
+          <Button
+            size="small"
+            icon={<CopyOutlined />}
+            onClick={() => onDuplicate(slotId)}
+          >
+            Дублировать
+          </Button>
+          <Button
+            danger
+            size="small"
+            icon={<DeleteOutlined />}
+            onClick={() => onDelete(slotId)}
+          >
+            Удалить элемент
+          </Button>
+        </Space>
 
         <Divider style={{ margin: '4px 0' }} />
 

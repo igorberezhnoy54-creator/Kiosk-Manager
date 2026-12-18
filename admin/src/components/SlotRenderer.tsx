@@ -56,12 +56,17 @@ export default function SlotRenderer({
   switch (slot.type) {
     case 'url': {
       const url = String(content.url ?? '');
+      // v1.1.1: sandbox="" резал скрипты — большинство сайтов в iframe
+      // рендерятся пустыми. Разрешаем скрипты/формы/попапы/тот же origin
+      // (киоск доверяет содержимому слотов); X-Frame-Options целевого
+      // сайта по-прежнему может запрещать встраивание — это его решение.
       return url ? (
         <iframe
           className="display-media"
           src={url}
           title="url"
-          sandbox=""
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presenters"
+          referrerPolicy="no-referrer"
         />
       ) : (
         <div className="display-slot-empty-label">URL не задан</div>

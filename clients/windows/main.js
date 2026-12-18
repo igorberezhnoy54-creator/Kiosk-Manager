@@ -78,7 +78,12 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: false,
+      // v1.1.1: рендерер грузится с file:// (trustworthy origin) — Chromium
+      // блокировал http:// iframe/url-слоты как mixed content (белый экран).
+      // webSecurity:false снимает блокировку; киоск-окно грузит только
+      // локальный рендерер + доверенные страницы слотов, API ходит через IPC.
+      webSecurity: false
     }
   });
 

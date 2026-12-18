@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Select, Space, Tooltip, Typography } from 'antd';
 import {
@@ -73,6 +73,8 @@ export default function Display() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const hideTimer = useRef<number | null>(null);
+  const [searchParams] = useSearchParams();
+  const appliedPresetParam = useRef(false);
 
   const presetsQuery = useQuery({
     queryKey: ['display', 'presets'],
@@ -91,6 +93,18 @@ export default function Display() {
       setSelectedId(presetsQuery.data[0].id);
     }
   }, [presetsQuery.data, selectedId]);
+
+  // Deep-link из кнопки «Просмотр» редактора (/display?preset=<id>):
+  // применяем один раз после загрузки списка пресетов (ref защищает
+  // ручной выбор от автообновлений списка).
+  useEffect(() => {
+    const wanted = searchParams.get('preset');
+    if (appliedPresetParam.current || !wanted) return;
+    if (presetsQuery.data?.some((p) => p.id === wanted)) {
+      setSelectedId(wanted);
+      appliedPresetParam.current = true;
+    }
+  }, [searchParams, presetsQuery.data]);
 
   const contentQuery = useQuery({
     queryKey: ['display', 'content', selectedId],

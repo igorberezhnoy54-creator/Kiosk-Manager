@@ -38,7 +38,9 @@ import ElementPalette from '../components/editor/ElementPalette';
 import Inspector from '../components/editor/Inspector';
 import LayersPanel from '../components/editor/LayersPanel';
 import { useHistoryState } from '../components/editor/useHistoryState';
+import { useEditorHotkeys } from '../components/editor/useEditorHotkeys';
 import {
+  clamp,
   clampGeometryPatch,
   createSlot,
   normalizeSlotsForEditing,
@@ -46,6 +48,8 @@ import {
   slotToPayload,
 } from '../components/editor/layout';
 import type { GeometryPatch, LayerAction } from '../components/editor/layout';
+import PresetTransfer from '../components/editor/PresetTransfer';
+import type { PresetExport } from '../components/editor/presetTransfer';
 import { apiErrorMessage } from '../utils/format';
 
 export default function PresetEditor() {
@@ -133,6 +137,28 @@ export default function PresetEditor() {
     [history],
   );
 
+  // Дублирование слота (Ctrl+D / инспектор): копия со смещением +3%,
+  // новый id, z_index поверх стека.
+  const duplicateSlot = useCallback(
+    (slotId: string) => {
+      const source = slots.find((s) => s.id === slotId);
+      if (!source) return;
+      const maxZ = slots.reduce((max, s) => Math.max(max, s.z_index ?? 0), -1);
+      const width = clamp(source.width ?? 30, 5, 100);
+      const height = clamp(source.height ?? 30, 5, 100);
+      const copy: Slot = {
+        ...source,
+        id: `dup-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e5)}`,
+        x: clamp((source.x ?? 0) + 3, 0, 100 - width),
+        y: clamp((source.y ?? 0) + 3, 0, 100 - height),
+        z_index: maxZ + 1,
+      };
+      history.set((prev) => [...prev, copy]);
+      setSelectedId(copy.id ?? null);
+    },
+    [history, slots],
+  );
+
   // Геометрия из инспектора (с записью в историю).
   const patchGeometry = useCallback(
     (slotId: string, patch: GeometryPatch) => {
@@ -176,39 +202,43 @@ export default function PresetEditor() {
     [history],
   );
 
-  // --- Горячие клавиши: undo/redo, удаление выбранного ---
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
+  // Загрузка пресета из JSON-файла (импорт): заменяет состояние редактора
+  // (с очисткой истории); сохранение подтверждает пользователь кнопкой
+  // «Сохранить».
+  const importPreset = useCallback(
+    (data: PresetExport) => {
+      setPresetName(data.name);
+      setOrientation(data.orientation);
+      setGrid(data.grid);
+      setSelectedId(null);
+      history.reset(normalizeSlotsForEditing(data.slots, data.grid));
+    },
+    [history],
+  );
+
+  // --- Горячие клавиши (useEditorHotkeys): undo/redo, дублирование
+  // (Ctrl+D), удаление, точная подгонка стрелками. ---
+  const nudgeSelected = useCallback(
+    (dx: number, dy: number) => {
+      if (!selectedId) return;
+      const source = slots.find((s) => s.id === selectedId);
+      if (source) {
+        patchGeometry(selectedId, {
+          x: (source.x ?? 0) + dx,
+          y: (source.y ?? 0) + dy,
+        });
       }
-      const key = event.key.toLowerCase();
-      if ((event.ctrlKey || event.metaKey) && key === 'z') {
-        event.preventDefault();
-        if (event.shiftKey) history.redo();
-        else history.undo();
-        return;
-      }
-      if ((event.ctrlKey || event.metaKey) && key === 'y') {
-        event.preventDefault();
-        history.redo();
-        return;
-      }
-      if ((event.key === 'Delete' || event.key === 'Backspace') && selectedId) {
-        event.preventDefault();
-        deleteSlot(selectedId);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [history, selectedId, deleteSlot]);
+    },
+    [selectedId, slots, patchGeometry],
+  );
+
+  useEditorHotkeys({
+    history,
+    selectedId,
+    onDelete: deleteSlot,
+    onDuplicate: duplicateSlot,
+    onNudge: nudgeSelected,
+  });
 
   // --- Сохранение: PATCH /presets/{id} (полная замена slots) ---
   const saveMutation = useMutation({
@@ -290,6 +320,14 @@ export default function PresetEditor() {
               onClick={history.redo}
             />
           </Tooltip>
+          <PresetTransfer
+            presetId={id ?? ''}
+            presetName={presetName}
+            orientation={orientation}
+            grid={grid}
+            slots={slots}
+            onImport={importPreset}
+          />
         </Space>
         <Button
           type="primary"
@@ -331,6 +369,7 @@ export default function PresetEditor() {
             onPatchGeometry={patchGeometry}
             onPatchContent={patchContent}
             onLayerAction={layerAction}
+            onDuplicate={duplicateSlot}
             onDelete={deleteSlot}
           />
         </aside>

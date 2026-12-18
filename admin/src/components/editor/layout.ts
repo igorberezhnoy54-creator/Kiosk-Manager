@@ -215,6 +215,34 @@ export function applyResize(
   return { x, y, width, height };
 }
 
+export type AlignDirection =
+  | 'left'
+  | 'center-x'
+  | 'right'
+  | 'top'
+  | 'center-y'
+  | 'bottom';
+
+/**
+ * Выравнивание слота по краю/центру канваса (v1.1.1): возвращает патч
+ * x/y (clampGeometryPatch на стороне вызывающего удержит в границах).
+ */
+export function alignSlotToCanvas(
+  slot: Slot,
+  direction: AlignDirection,
+): GeometryPatch {
+  const width = clamp(slot.width ?? 0, MIN_SIZE, 100);
+  const height = clamp(slot.height ?? 0, MIN_SIZE, 100);
+  const patch: GeometryPatch = {};
+  if (direction === 'left') patch.x = 0;
+  else if (direction === 'center-x') patch.x = (100 - width) / 2;
+  else if (direction === 'right') patch.x = 100 - width;
+  else if (direction === 'top') patch.y = 0;
+  else if (direction === 'center-y') patch.y = (100 - height) / 2;
+  else patch.y = 100 - height;
+  return patch;
+}
+
 /** Патч геометрии из инспектора: clamp + удержание в границах канваса. */
 export function clampGeometryPatch(
   slot: Slot,

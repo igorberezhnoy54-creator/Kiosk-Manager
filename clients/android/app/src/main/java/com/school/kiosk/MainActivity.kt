@@ -96,6 +96,10 @@ class MainActivity : AppCompatActivity() {
             domStorageEnabled = true
             allowFileAccess = true
             mediaPlaybackRequiresUserGesture = false
+            // v1.1.1: страница рендерера — file:///android_asset/ (secure
+            // context); WebView по умолчанию резал http:// iframe (url-слоты)
+            // как mixed content → белый экран. Разрешаем явно.
+            mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
         }
         // The kiosk page is loaded from assets; it must never be able to
         // read other file:// resources (hardening on API < 30 devices,
