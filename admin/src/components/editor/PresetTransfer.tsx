@@ -1,7 +1,7 @@
-// Операции с пресетом в тулбаре редактора (v1.1.1): «Просмотр» (веб-киоск
+// Операции с пресетом в тулбаре редактора (v1.2.0): «Просмотр» (веб-киоск
 // с этим пресетом), «Экспорт»/«Импорт» JSON (резервная копия и перенос
-// между серверами). Импорт грузит состояние в редактор — сохранение
-// подтверждает пользователь.
+// между серверами, страницы — FEATURE-pages.md). Импорт грузит состояние
+// в редактор — сохранение подтверждает пользователь.
 import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { App as AntdApp, Button, Space, Tooltip } from 'antd';
@@ -10,15 +10,16 @@ import {
   EyeOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
-import type { PresetExport } from './presetTransfer';
+import type { Orientation, PresetGrid } from '../../types';
+import type { PresetExport, PresetExportPage } from './presetTransfer';
 import { downloadPresetJson, parsePresetJson } from './presetTransfer';
 
 interface PresetTransferProps {
   presetId: string;
   presetName: string;
-  orientation: PresetExport['orientation'];
-  grid: PresetExport['grid'];
-  slots: PresetExport['slots'];
+  orientation: Orientation;
+  grid: PresetGrid;
+  pages: PresetExportPage[];
   onImport: (data: PresetExport) => void;
 }
 
@@ -27,7 +28,7 @@ export default function PresetTransfer({
   presetName,
   orientation,
   grid,
-  slots,
+  pages,
   onImport,
 }: PresetTransferProps) {
   const navigate = useNavigate();
@@ -55,7 +56,7 @@ export default function PresetTransfer({
 
   return (
     <Space size={6}>
-      <Tooltip title="Открыть веб-киоск с этим пресетом (новая вкладка не нужна — переход по deep-link)">
+      <Tooltip title="Открыть веб-киоск с этим пресетом">
         <Button
           icon={<EyeOutlined />}
           onClick={() =>
@@ -65,11 +66,11 @@ export default function PresetTransfer({
           Просмотр
         </Button>
       </Tooltip>
-      <Tooltip title="Скачать пресет в JSON (резервная копия)">
+      <Tooltip title="Скачать пресет (со всеми страницами) в JSON">
         <Button
           icon={<DownloadOutlined />}
           onClick={() =>
-            downloadPresetJson(presetName, orientation, grid, slots)
+            downloadPresetJson(presetName, orientation, grid, pages)
           }
         >
           Экспорт

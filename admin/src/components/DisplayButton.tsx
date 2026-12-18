@@ -13,12 +13,18 @@ export interface DisplayButtonProps {
   interactive: boolean;
   // Вызывается при тапе goto_preset в интерактивном режиме.
   onGotoPreset?: (presetId: string) => void;
+  // Вызывается при тапе goto_page в интерактивном режиме
+  // (FEATURE-pages.md): 'next' — следующая страница (с последней —
+  // возврат к первой), или номер страницы. Клик привязан именно к этой
+  // кнопке, а не к любому клику по экрану.
+  onGotoPage?: (target: 'next' | number) => void;
 }
 
 export default function DisplayButton({
   content,
   interactive,
   onGotoPreset,
+  onGotoPage,
 }: DisplayButtonProps) {
   const text = String(content.text ?? '');
   const style = content.style ?? {};
@@ -49,6 +55,13 @@ export default function DisplayButton({
     if (content.action_type === 'goto_preset') {
       const presetId = String(content.preset_id ?? '');
       if (presetId && onGotoPreset) onGotoPreset(presetId);
+      return;
+    }
+    if (content.action_type === 'goto_page') {
+      const page = content.page;
+      if (onGotoPage && (page === 'next' || typeof page === 'number')) {
+        onGotoPage(page);
+      }
     }
   };
 

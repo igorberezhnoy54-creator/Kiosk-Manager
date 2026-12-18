@@ -47,10 +47,27 @@
 «Шаблон: Доска объявлений»; `scripts/template_presets.py`, идемпотентно
 по name).
 
+## pages
+
+Страницы пресета (FEATURE-pages.md, миграция 0007). Пресет содержит одну
+или несколько страниц; слоты принадлежат страницам.
+
+- id — uuid PK
+- preset_id — uuid FK → presets NOT NULL (ondelete CASCADE)
+- name — varchar(128) NOT NULL
+- duration_sec — int NOT NULL (таймер автопереключения, секунды; 0 — выключен)
+- position — int NOT NULL (порядок страницы, 0 — первая)
+- created_at / updated_at — timestamptz
+
+Миграция 0007 создаёт для каждого существующего пресета страницу
+«Страница 1» и привязывает к ней все его слоты. Слоты с page_id = NULL
+приложение считает принадлежащими первой странице.
+
 ## slots
 
 - id — uuid PK
 - preset_id — uuid FK → presets NOT NULL
+- page_id — uuid FK → pages NULL (страница слота; NULL — первая страница)
 - row — int NULL (0-based; только legacy grid-слоты; для free-form NULL)
 - col — int NULL (0-based; только legacy grid-слоты; для free-form NULL)
 - type — varchar NOT NULL ('url' | 'image' | 'video' | 'text' | 'html'

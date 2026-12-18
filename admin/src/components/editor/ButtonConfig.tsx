@@ -12,13 +12,16 @@ import '../../styles/panels.css';
 interface ButtonConfigProps {
   slot: Slot;
   onChange: (patch: Record<string, unknown>) => void;
+  // Страницы текущего пресета (FEATURE-pages.md) — цели для goto_page.
+  pages?: { name: string }[];
 }
 
-type ActionType = 'open_url' | 'goto_preset';
+type ActionType = 'open_url' | 'goto_preset' | 'goto_page';
 
 const ACTION_OPTIONS: { value: ActionType; label: string }[] = [
   { value: 'open_url', label: 'Открыть ссылку (URL)' },
   { value: 'goto_preset', label: 'Перейти к экрану (пресету)' },
+  { value: 'goto_page', label: 'Перейти к странице (внутри пресета)' },
 ];
 
 function asString(value: unknown, fallback = ''): string {
@@ -29,7 +32,11 @@ function isHexColor(value: unknown): value is string {
   return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
 }
 
-export default function ButtonConfig({ slot, onChange }: ButtonConfigProps) {
+export default function ButtonConfig({
+  slot,
+  onChange,
+  pages = [],
+}: ButtonConfigProps) {
   const content = slot.content;
 
   // Список пресетов для goto_preset — общий queryKey с 페이지 Presets.
@@ -39,10 +46,21 @@ export default function ButtonConfig({ slot, onChange }: ButtonConfigProps) {
   });
 
   const text = asString(content.text);
+  const rawAction = content.action_type;
   const actionType: ActionType =
-    content.action_type === 'goto_preset' ? 'goto_preset' : 'open_url';
+    rawAction === 'goto_preset'
+      ? 'goto_preset'
+      : rawAction === 'goto_page'
+        ? 'goto_page'
+        : 'open_url';
   const url = asString(content.url);
   const presetId = asString(content.preset_id);
+  // Цель goto_page: 'next' (следующая, с последней — возврат к первой)
+  // или номер страницы (0-based).
+  const pageTarget: 'next' | number =
+    content.page === 'next' || typeof content.page === 'number'
+      ? (content.page as 'next' | number)
+      : 'next';
 
   const style: ButtonStyle =
     typeof content.style === 'object' && content.style !== null
@@ -124,6 +142,31 @@ export default function ButtonConfig({ slot, onChange }: ButtonConfigProps) {
               Выберите пресет — он обязателен для перехода между экранами.
             </Typography.Text>
           )}
+        </div>
+      )}
+
+      {actionType === 'goto_page' && (
+        <div>
+          <span className="config-field-label">Целевая страница</span>
+          <Select<'next' | number>
+            style={{ width: '100%' }}
+            value={pageTarget}
+            options={[
+              {
+                value: 'next' as const,
+                label: 'Следующая (с последней — возврат к первой)',
+              },
+              ...pages.map((page, index) => ({
+                value: index as number,
+                label: `Страница ${index + 1}${page.name ? `: ${page.name}` : ''}`,
+              })),
+            ]}
+            onChange={(value) => onChange({ page: value })}
+          />
+          <Typography.Text type="secondary" className="config-field-hint">
+            Кнопка переключает страницу текущего пресета по клику именно
+            на себя (не по любому клику по экрану).
+          </Typography.Text>
         </div>
       )}
 

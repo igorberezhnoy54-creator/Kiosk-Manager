@@ -1,10 +1,12 @@
-"""Сборка клиентского пресета: {preset, slots, media}.
+"""Сборка клиентского пресета: {preset, pages, slots, media}.
 
 Используется в GET /api/client/preset и POST /api/client/activate.
-Медиа в ответе — только файлы, на которые ссылаются слоты image/video
-и slideshow (media_ids): {"id", "url": "/media/<filename>", "mime"}.
-Слайд-шоу рендерит картинки именно из media[] по media_id
-(FEATURE-widgets-menu.md §1), поэтому его ссылки включаются в выборку.
+pages (FEATURE-pages.md) — все страницы пресета со слотами и таймером
+автопереключения (duration_sec, 0 — выключен). Верхний slots/media
+сохранены для обратной совместимости с клиентами ниже 1.2.0: slots —
+слоты первой страницы, media — объединение по всем страницам. Медиа —
+только файлы, на которые ссылаются слоты image/video и slideshow
+(media_ids): {"id", "url": "/media/<filename>", "mime"}.
 """
 import uuid
 from typing import Any, Dict, List, Optional
@@ -65,23 +67,55 @@ def build_client_preset(db: Session, kiosk: Kiosk) -> Dict[str, Any]:
 def build_preset_payload(
     db: Session, preset: Optional[Preset]
 ) -> Dict[str, Any]:
-    """Собирает {preset, slots, media} для произвольного пресета.
+    """Собирает {preset, pages, slots, media} для произвольного пресета.
 
-    Используется клиентским эндпоинтом (через build_client_preset) и
-    веб-вьюером контента (GET /api/display/presets/{id}). Медиа — только
-    файлы, на которые ссылаются image/video- и slideshow-слоты.
+    pages (FEATURE-pages.md) — все страницы пресета: имя, таймер
+    автопереключения (duration_sec, сек.; 0 — выключен) и слоты.
+    Верхний slots/media — обратная совместимость с клиентами ниже
+    1.2.0 (slots = слоты первой страницы, media — объединение по всем
+    страницам). Используется клиентским эндпоинтом (через
+    build_client_preset) и веб-вьюером контента (GET
+    /api/display/presets/{id}).
     """
     if preset is None:
-        return {"preset": None, "slots": [], "media": []}
+        return {"preset": None, "pages": [], "slots": [], "media": []}
 
-    slots = db.scalars(
-        select(Slot)
-        .where(Slot.preset_id == preset.id)
-        .order_by(Slot.row, Slot.col)
-    ).all()
+    pages_out: List[Dict[str, Any]] = []
+    all_slots: List[Slot] = []
+    if preset.pages:
+        for page in preset.pages:
+            page_slots = list(page.slots)
+            all_slots.extend(page_slots)
+            pages_out.append(
+                {
+                    "id": page.id,
+                    "name": page.name,
+                    "duration_sec": page.duration_sec,
+                    "slots": [_slot_dict(slot) for slot in page_slots],
+                }
+            )
+    else:
+        # Дед-путь: пресет без страниц (аномалия данных) — все слоты
+        # одной страницей, чтобы клиент что-то показывал.
+        legacy_slots = list(
+            db.scalars(
+                select(Slot)
+                .where(Slot.preset_id == preset.id)
+                .order_by(Slot.order_idx)
+            ).all()
+        )
+        all_slots = legacy_slots
+        pages_out.append(
+            {
+                "id": None,
+                "name": "Страница 1",
+                "duration_sec": 0,
+                "slots": [_slot_dict(slot) for slot in legacy_slots],
+            }
+        )
 
     # collect media ids referenced by image/video/slideshow slots
-    referenced_ids = _collect_referenced_media_ids(slots)
+    referenced_ids = _collect_referenced_media_ids(all_slots)
 
     media_items: List[Dict[str, Any]] = []
     if referenced_ids:
@@ -107,21 +141,24 @@ def build_preset_payload(
             "grid": preset.grid,
             "updated_at": preset.updated_at,
         },
-        "slots": [
-            {
-                "row": slot.row,
-                "col": slot.col,
-                # Free-form (FEATURE-freeform-editor.md §2): null для
-                # legacy grid-слотов; рендер использует сеточный фолбэк.
-                "x": slot.x,
-                "y": slot.y,
-                "width": slot.width,
-                "height": slot.height,
-                "z_index": slot.z_index,
-                "type": slot.type,
-                "content": slot.content or {},
-            }
-            for slot in slots
-        ],
+        "pages": pages_out,
+        "slots": pages_out[0]["slots"] if pages_out else [],
         "media": media_items,
+    }
+
+
+def _slot_dict(slot: Slot) -> Dict[str, Any]:
+    """Слот для клиентского/веб-payload (формат как у верхнего slots)."""
+    return {
+        "row": slot.row,
+        "col": slot.col,
+        # Free-form (FEATURE-freeform-editor.md §2): null для legacy
+        # grid-слотов; рендер использует сеточный фолбэк.
+        "x": slot.x,
+        "y": slot.y,
+        "width": slot.width,
+        "height": slot.height,
+        "z_index": slot.z_index,
+        "type": slot.type,
+        "content": slot.content or {},
     }

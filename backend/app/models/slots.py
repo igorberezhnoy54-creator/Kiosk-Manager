@@ -57,8 +57,17 @@ class Slot(Base):
     type: Mapped[str] = mapped_column(String(16), nullable=False)
     content: Mapped[Dict[str, Any]] = mapped_column(JSONType, nullable=False)
     order_idx: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # Страница пресета, к которой относится слот (FEATURE-pages.md,
+    # миграция 0007). NULL — легаси-слоты до миграции: приложение
+    # относит их к первой странице.
+    page_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        Uuid,
+        ForeignKey("pages.id", name="fk_slots_page", ondelete="CASCADE"),
+        nullable=True,
+    )
 
     preset = relationship("Preset", back_populates="slots")
+    page = relationship("Page", back_populates="slots")
 
     def __repr__(self) -> str:
         if self.x is not None or self.y is not None:

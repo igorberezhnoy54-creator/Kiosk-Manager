@@ -1,7 +1,8 @@
-// Свободный WYSIWYG-редактор пресетов (kiosk/docs/FEATURE-freeform-editor.md §4).
-// Канвас с drag-and-drop, resize, слоями, инспектором и палитрой элементов.
-// Позиционирование — проценты (0–100) канваса; сохранение — PATCH /presets/{id}
-// со slots {row:null, col:null, x, y, width, height, z_index, ...}.
+// Свободный WYSIWYG-редактор пресетов (kiosk/docs/FEATURE-freeform-editor.md §4,
+// FEATURE-pages.md — страницы пресета). Канвас с drag-and-drop, resize,
+// слоями, инспектором, палитрой элементов и панелеУ страниц. Позиционирование
+// — проценты (0–100) канваса; сохранение — PATCH /presets/{id} с {name,
+// orientation, grid, pages}. Состояние страниц и история — usePresetPages.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -28,8 +29,6 @@ import type {
   Preset,
   PresetDetail,
   PresetGrid,
-  Slot,
-  SlotSavePayload,
   SlotType,
 } from '../types';
 import OrientationToggle from '../components/OrientationToggle';
@@ -37,19 +36,11 @@ import EditorCanvas from '../components/editor/EditorCanvas';
 import ElementPalette from '../components/editor/ElementPalette';
 import Inspector from '../components/editor/Inspector';
 import LayersPanel from '../components/editor/LayersPanel';
-import { useHistoryState } from '../components/editor/useHistoryState';
-import { useEditorHotkeys } from '../components/editor/useEditorHotkeys';
-import {
-  clamp,
-  clampGeometryPatch,
-  createSlot,
-  normalizeSlotsForEditing,
-  reorderLayer,
-  slotToPayload,
-} from '../components/editor/layout';
-import type { GeometryPatch, LayerAction } from '../components/editor/layout';
+import PagesPanel from '../components/editor/PagesPanel';
 import PresetTransfer from '../components/editor/PresetTransfer';
 import type { PresetExport } from '../components/editor/presetTransfer';
+import { usePresetPages } from '../components/editor/usePresetPages';
+import { useEditorHotkeys } from '../components/editor/useEditorHotkeys';
 import { apiErrorMessage } from '../utils/format';
 
 export default function PresetEditor() {
@@ -69,8 +60,34 @@ export default function PresetEditor() {
     queryFn: async () => (await api.get<MediaItem[]>('/media')).data,
   });
 
-  const history = useHistoryState<Slot[]>([]);
-  const slots = history.value;
+  const preset = presetQuery.data;
+
+  // Страницы, слоты активной страницы, операции и история (usePresetPages).
+  const {
+    pages,
+    activeIndex,
+    activeSlots,
+    setActiveIndex,
+    addSlot,
+    deleteSlot,
+    patchGeometry,
+    applyGestureGeometry,
+    patchContent,
+    layerAction,
+    duplicateSlot,
+    addPage,
+    removePage,
+    movePage,
+    renamePage,
+    setDuration,
+    importPages,
+    toSavePages,
+    canUndo,
+    canRedo,
+    undo,
+    redo,
+    commit,
+  } = usePresetPages(preset);
 
   const [orientation, setOrientation] = useState<Orientation>('landscape');
   const [grid, setGrid] = useState<PresetGrid>({ cols: 1, rows: 1 });
@@ -78,19 +95,14 @@ export default function PresetEditor() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [snap, setSnap] = useState(false);
 
-  const preset = presetQuery.data;
-
-  // Загрузка пресета: legacy grid-слоты конвертируются в free-form
-  // (FEATURE-freeform-editor.md §4 «Конвертация grid→free при открытии»).
+  // Загрузка пресета: ориентация/сетка/имя (страницы — внутри usePresetPages;
+  // legacy grid-слоты конвертируются в free-form при открытии).
   useEffect(() => {
     if (!preset) return;
     setOrientation(preset.orientation);
     setGrid(preset.grid);
     setPresetName(preset.name);
     setSelectedId(null);
-    history.reset(normalizeSlotsForEditing(preset.slots ?? [], preset.grid));
-    // history.reset стабилен (useCallback без зависимостей).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preset]);
 
   const mediaItems = useMemo(() => mediaQuery.data ?? [], [mediaQuery.data]);
@@ -113,115 +125,55 @@ export default function PresetEditor() {
     [mediaItems],
   );
 
-  // --- Операции со слотами ---
+  // --- Обёртки операций (выбор элемента живёт здесь) ---
 
-  const addSlot = useCallback(
+  const handleAddSlot = useCallback(
     (type: SlotType) => {
-      // Слот создаётся вне updater'а (идемпотентность при StrictMode);
-      // z_index вычисляется от текущего стека слоёв.
-      const slot = createSlot(type, 0);
-      history.set((prev) => {
-        const maxZ = prev.reduce((max, s) => Math.max(max, s.z_index ?? 0), -1);
-        return [...prev, { ...slot, z_index: maxZ + 1 }];
-      });
-      setSelectedId(slot.id ?? null);
+      const newId = addSlot(type);
+      if (newId) setSelectedId(newId);
     },
-    [history],
+    [addSlot],
   );
 
-  const deleteSlot = useCallback(
+  const handleDeleteSlot = useCallback(
     (slotId: string) => {
-      history.set((prev) => prev.filter((s) => s.id !== slotId));
+      deleteSlot(slotId);
       setSelectedId((cur) => (cur === slotId ? null : cur));
     },
-    [history],
+    [deleteSlot],
   );
 
-  // Дублирование слота (Ctrl+D / инспектор): копия со смещением +3%,
-  // новый id, z_index поверх стека.
-  const duplicateSlot = useCallback(
+  const handleDuplicateSlot = useCallback(
     (slotId: string) => {
-      const source = slots.find((s) => s.id === slotId);
-      if (!source) return;
-      const maxZ = slots.reduce((max, s) => Math.max(max, s.z_index ?? 0), -1);
-      const width = clamp(source.width ?? 30, 5, 100);
-      const height = clamp(source.height ?? 30, 5, 100);
-      const copy: Slot = {
-        ...source,
-        id: `dup-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e5)}`,
-        x: clamp((source.x ?? 0) + 3, 0, 100 - width),
-        y: clamp((source.y ?? 0) + 3, 0, 100 - height),
-        z_index: maxZ + 1,
-      };
-      history.set((prev) => [...prev, copy]);
-      setSelectedId(copy.id ?? null);
+      const newId = duplicateSlot(slotId);
+      if (newId) setSelectedId(newId);
     },
-    [history, slots],
+    [duplicateSlot],
   );
 
-  // Геометрия из инспектора (с записью в историю).
-  const patchGeometry = useCallback(
-    (slotId: string, patch: GeometryPatch) => {
-      history.set((prev) =>
-        prev.map((s) =>
-          s.id === slotId ? { ...s, ...clampGeometryPatch(s, patch) } : s,
-        ),
-      );
-    },
-    [history],
-  );
-
-  // Геометрия во время drag/resize (без записи в историю: жест
-  // фиксируется один раз через onGestureStart).
-  const applyGestureGeometry = useCallback(
-    (slotId: string, patch: GeometryPatch) => {
-      history.setWithoutHistory((prev) =>
-        prev.map((s) =>
-          s.id === slotId ? { ...s, ...clampGeometryPatch(s, patch) } : s,
-        ),
-      );
-    },
-    [history],
-  );
-
-  const patchContent = useCallback(
-    (slotId: string, patch: Record<string, unknown>) => {
-      history.setWithoutHistory((prev) =>
-        prev.map((s) =>
-          s.id === slotId ? { ...s, content: { ...s.content, ...patch } } : s,
-        ),
-      );
-    },
-    [history],
-  );
-
-  const layerAction = useCallback(
-    (slotId: string, action: LayerAction) => {
-      history.set((prev) => reorderLayer(prev, slotId, action));
-    },
-    [history],
-  );
-
-  // Загрузка пресета из JSON-файла (импорт): заменяет состояние редактора
-  // (с очисткой истории); сохранение подтверждает пользователь кнопкой
-  // «Сохранить».
-  const importPreset = useCallback(
-    (data: PresetExport) => {
-      setPresetName(data.name);
-      setOrientation(data.orientation);
-      setGrid(data.grid);
+  // Переключение страницы — выбор элемента сбрасывается (выбор принадлежит
+  // странице).
+  const handleSelectPage = useCallback(
+    (index: number) => {
+      setActiveIndex(index);
       setSelectedId(null);
-      history.reset(normalizeSlotsForEditing(data.slots, data.grid));
     },
-    [history],
+    [setActiveIndex],
   );
 
-  // --- Горячие клавиши (useEditorHotkeys): undo/redo, дублирование
-  // (Ctrl+D), удаление, точная подгонка стрелками. ---
+  const handleRemovePage = useCallback(
+    (index: number) => {
+      removePage(index);
+      setSelectedId(null);
+    },
+    [removePage],
+  );
+
+  // Точная подгонка выбранного элемента стрелками (хоткеи).
   const nudgeSelected = useCallback(
     (dx: number, dy: number) => {
       if (!selectedId) return;
-      const source = slots.find((s) => s.id === selectedId);
+      const source = activeSlots.find((s) => s.id === selectedId);
       if (source) {
         patchGeometry(selectedId, {
           x: (source.x ?? 0) + dx,
@@ -229,32 +181,41 @@ export default function PresetEditor() {
         });
       }
     },
-    [selectedId, slots, patchGeometry],
+    [selectedId, activeSlots, patchGeometry],
   );
 
+  // --- Горячие клавиши: undo/redo, Ctrl+D, Delete, стрелки ---
   useEditorHotkeys({
-    history,
+    undo,
+    redo,
     selectedId,
-    onDelete: deleteSlot,
-    onDuplicate: duplicateSlot,
+    onDelete: handleDeleteSlot,
+    onDuplicate: handleDuplicateSlot,
     onNudge: nudgeSelected,
   });
 
-  // --- Сохранение: PATCH /presets/{id} (полная замена slots) ---
+  // --- Импорт пресета из JSON (страницы загружаются в редактор) ---
+  const importPreset = useCallback(
+    (data: PresetExport) => {
+      setPresetName(data.name);
+      setOrientation(data.orientation);
+      setGrid(data.grid);
+      setSelectedId(null);
+      importPages(data.pages, data.grid);
+    },
+    [importPages],
+  );
+
+  // --- Сохранение: PATCH /presets/{id} (страницы со слотами) ---
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (!id || !preset) throw new Error('ID пресета не определён');
       const saveName = presetName.trim() || preset.name;
-      const payload: {
-        name: string;
-        orientation: Orientation;
-        grid: PresetGrid;
-        slots: SlotSavePayload[];
-      } = {
+      const payload = {
         name: saveName,
         orientation,
         grid,
-        slots: slots.map((s, index) => slotToPayload(s, index)),
+        pages: toSavePages(),
       };
       return (await api.patch<Preset>(`/presets/${id}`, payload)).data;
     },
@@ -269,8 +230,8 @@ export default function PresetEditor() {
   });
 
   const selectedSlot = useMemo(
-    () => slots.find((s) => s.id === selectedId) ?? null,
-    [slots, selectedId],
+    () => activeSlots.find((s) => s.id === selectedId) ?? null,
+    [activeSlots, selectedId],
   );
 
   if (presetQuery.isLoading) {
@@ -309,15 +270,15 @@ export default function PresetEditor() {
           <Tooltip title="Отменить (Ctrl+Z)">
             <Button
               icon={<UndoOutlined />}
-              disabled={!history.canUndo}
-              onClick={history.undo}
+              disabled={!canUndo}
+              onClick={undo}
             />
           </Tooltip>
           <Tooltip title="Повторить (Ctrl+Shift+Z)">
             <Button
               icon={<RedoOutlined />}
-              disabled={!history.canRedo}
-              onClick={history.redo}
+              disabled={!canRedo}
+              onClick={redo}
             />
           </Tooltip>
           <PresetTransfer
@@ -325,7 +286,11 @@ export default function PresetEditor() {
             presetName={presetName}
             orientation={orientation}
             grid={grid}
-            slots={slots}
+            pages={pages.map((page) => ({
+              name: page.name,
+              duration_sec: page.duration_sec,
+              slots: page.slots,
+            }))}
             onImport={importPreset}
           />
         </Space>
@@ -341,9 +306,19 @@ export default function PresetEditor() {
 
       <div className="editor-layout">
         <aside className="editor-side">
-          <ElementPalette onAdd={addSlot} />
+          <ElementPalette onAdd={handleAddSlot} />
+          <PagesPanel
+            pages={pages}
+            activeIndex={activeIndex}
+            onSelect={handleSelectPage}
+            onAdd={addPage}
+            onRemove={handleRemovePage}
+            onMove={movePage}
+            onRename={renamePage}
+            onDuration={setDuration}
+          />
           <LayersPanel
-            slots={slots}
+            slots={activeSlots}
             selectedId={selectedId}
             onSelect={setSelectedId}
             onLayerAction={layerAction}
@@ -351,14 +326,14 @@ export default function PresetEditor() {
         </aside>
         <main className="editor-center">
           <EditorCanvas
-            slots={slots}
+            slots={activeSlots}
             orientation={orientation}
             snap={snap}
             selectedId={selectedId}
             resolveMediaUrl={resolveMediaUrl}
             slideshowMedia={slideshowMedia}
             onSelect={setSelectedId}
-            onGestureStart={history.commit}
+            onGestureStart={commit}
             onSlotGeometry={applyGestureGeometry}
           />
         </main>
@@ -366,11 +341,12 @@ export default function PresetEditor() {
           <Inspector
             slot={selectedSlot}
             media={mediaQuery.data}
+            pages={pages.map((page) => ({ name: page.name }))}
             onPatchGeometry={patchGeometry}
             onPatchContent={patchContent}
             onLayerAction={layerAction}
-            onDuplicate={duplicateSlot}
-            onDelete={deleteSlot}
+            onDuplicate={handleDuplicateSlot}
+            onDelete={handleDeleteSlot}
           />
         </aside>
       </div>

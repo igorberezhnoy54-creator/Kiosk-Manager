@@ -84,7 +84,7 @@
     return true;
   }
 
-  function makeSlotElement(slot, mediaMap) {
+  function makeSlotElement(slot, mediaMap, apiBase, ctx) {
     const wrapper = document.createElement('div');
     const type = slot && slot.type ? String(slot.type) : '';
     const content = (slot && slot.content) || {};
@@ -123,11 +123,18 @@
       const url = resolveMediaUrl(content.url || findMediaUrl(content.media_id, mediaMap));
       video.src = url;
       video.autoplay = true;
-      video.loop = true;
-      video.muted = true;
+      video.loop = content.loop !== false;
+      video.muted = content.mute !== false;
+      video.preload = 'auto';
       video.playsInline = true;
       video.setAttribute('playsinline', '');
       video.setAttribute('webkit-playsinline', '');
+      // videoEnd → следующая страница (FEATURE-pages.md): рендерится
+      // только активная страница, поэтому событие приходит лишь от видео
+      // текущей страницы.
+      video.addEventListener('ended', function () {
+        if (ctx && ctx.onVideoEnd) ctx.onVideoEnd();
+      });
       wrapper.appendChild(video);
     } else if (type === 'text') {
       const box = document.createElement('div');
@@ -146,15 +153,15 @@
       htmlFrame.srcdoc = String(content.html || '');
       wrapper.appendChild(htmlFrame);
     } else if (type === 'button' && window.KioskInteractive) {
-      // Interactive screens (FEATURE-interactive-screens.md §1): the
-      // widget lives in interactive.js (parity with the Windows client).
-      wrapper.appendChild(window.KioskInteractive.makeButtonElement(content));
+      // Interactive screens (FEATURE-interactive-screens.md §1; goto_page —
+      // FEATURE-pages.md §3): widget lives in interactive.js.
+      wrapper.appendChild(window.KioskInteractive.makeButtonElement(content, ctx));
     } else if (type === 'form' && window.KioskInteractive) {
       // Interactive screens (§3): fields + tap-input + submit.
       wrapper.appendChild(window.KioskInteractive.makeFormElement(content));
     } else if (window.KioskWidgets && window.KioskWidgets.SUPPORTED[type]) {
       // Виджеты v1.1.0 (часы/тикер/отсчёт/слайд-шоу/меню) — widgets.js + kiosk-menu.js.
-      wrapper.appendChild(window.KioskWidgets.make(type, content, mediaMap, '', null));
+      wrapper.appendChild(window.KioskWidgets.make(type, content, mediaMap, apiBase || '', ctx));
     } else {
       // Unknown type (also covers button/form if interactive.js failed
       // to load — graceful degradation, the rest of the screen works).
@@ -167,36 +174,42 @@
     return wrapper;
   }
 
+  // Рендеринг через контроллер страниц (pages.js, FEATURE-pages.md):
+  // активная страница, таймер автопереключения (duration_sec), переходы
+  // с циклом с последней на первую, videoEnd/gotoPage для слотов. На
+  // Android media URL абсолютизированы Kotlin (Config.apiRoot) — apiBase
+  // пустой.
+  let pageController = null;
+  let lastPayload = null;
+
   function renderPreset(payload) {
     if (!payload || !appEl) return;
-
-    // Support both shapes: top-level {preset, slots, media}
-    // and nested payload.preset.media per contract notes.
-    const preset = payload.preset || payload;
-    const slots = Array.isArray(payload.slots) ? payload.slots : [];
-    const mediaList = Array.isArray(payload.media)
-      ? payload.media
-      : (payload.preset && Array.isArray(payload.preset.media) ? payload.preset.media : []);
-    const grid = (preset && preset.grid) || { cols: 1, rows: 1 };
-    const cols = Math.max(1, Number(grid.cols) || 1);
-    const rows = Math.max(1, Number(grid.rows) || 1);
-    const orientation = preset && preset.orientation === 'portrait' ? 'portrait' : 'landscape';
-
-    // Таймеры виджетов (часы/отсчёт/слайд-шоу) гасим перед пересборкой DOM.
-    if (window.KioskWidgets && window.KioskWidgets.reset) window.KioskWidgets.reset();
-    appEl.innerHTML = '';
-
-    const gridEl = document.createElement('div');
-    gridEl.className = 'kiosk-grid kiosk-grid--' + orientation;
-    gridEl.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
-    gridEl.style.gridTemplateRows = 'repeat(' + rows + ', 1fr)';
-
-    const mediaMap = buildMediaMap(mediaList);
-    for (let i = 0; i < slots.length; i++) {
-      gridEl.appendChild(makeSlotElement(slots[i], mediaMap));
+    lastPayload = payload;
+    if (!pageController) {
+      pageController = window.KioskPages.create({
+        appEl: appEl,
+        getPayload: () => lastPayload,
+        getApiBase: () => '',
+        buildMediaMap: buildMediaMap,
+        makeSlot: makeSlotElement,
+        callbacks: {
+          // Android: goto_preset/open_url/формы — через Kotlin-мост
+          // (interactive.js, MainActivity); контроллеру страниц нужны
+          // только переходы между страницами и videoEnd.
+          onNavigate: () => {},
+          onOpenUrl: () => {},
+          onSubmitForm: () => Promise.resolve({ ok: false }),
+          getToken: () => '',
+        },
+        onBeforeRender: () => {
+          // Таймеры виджетов (часы/отсчёт/слайд-шоу) гасим перед пересборкой.
+          if (window.KioskWidgets && window.KioskWidgets.reset) window.KioskWidgets.reset();
+        },
+      });
     }
-
-    appEl.appendChild(gridEl);
+    const preset = payload.preset || payload;
+    const presetId = preset && preset.id ? preset.id : null;
+    pageController.load(payload.pages, payload.slots || [], presetId);
   }
 
   // ---------- Bridge to Kotlin ----------

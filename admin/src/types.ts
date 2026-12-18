@@ -70,9 +70,12 @@ export interface ButtonStyle {
 
 export interface ButtonContent {
   text: string;
-  action_type: 'open_url' | 'goto_preset';
+  action_type: 'open_url' | 'goto_preset' | 'goto_page';
   url?: string;
   preset_id?: string | null;
+  // Цель goto_page (FEATURE-pages.md): 'next' — следующая страница (с
+  // последней возврат к первой) или номер страницы (0-based).
+  page?: 'next' | number;
   style?: ButtonStyle;
 }
 
@@ -184,8 +187,26 @@ export interface Slot {
   order_idx?: number;
 }
 
+// Страница пресета (FEATURE-pages.md): самостоятельный экран со своими
+// слотами и таймером автопереключения (duration_sec, сек.; 0 — выкл).
+export interface PresetPage {
+  id: string | null;
+  name: string;
+  duration_sec: number;
+  position: number;
+  slots: Slot[];
+}
+
+// Страница в payload сохранения (PATCH /api/presets/{id}).
+export interface PageSaveInput {
+  name: string;
+  duration_sec: number;
+  slots: SlotSavePayload[];
+}
+
 export interface PresetDetail extends Preset {
   slots: Slot[];
+  pages: PresetPage[];
 }
 
 export interface SlotSavePayload {

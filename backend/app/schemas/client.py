@@ -51,10 +51,29 @@ class ClientMedia(BaseModel):
     mime: str
 
 
+class ClientPage(BaseModel):
+    """Страница пресета в клиентском payload (FEATURE-pages.md).
+
+    id — может быть null на дед-пути (пресеты без страниц);
+    duration_sec — таймер автопереключения, секунды (0 — выключен).
+    """
+
+    id: Optional[uuid.UUID] = None
+    name: str
+    duration_sec: int
+    slots: list[ClientSlot] = []
+
+
 class ClientPresetPayload(BaseModel):
-    """GET /api/client/preset."""
+    """GET /api/client/preset.
+
+    pages — все страницы со слотами (FEATURE-pages.md); верхний slots —
+    слоты первой страницы (обратная совместимость с клиентами ниже
+    1.2.0), media — объединение медиа по всем страницам.
+    """
 
     preset: Optional[ClientPresetInfo]
+    pages: list[ClientPage] = []
     slots: list[ClientSlot]
     media: list[ClientMedia]
 

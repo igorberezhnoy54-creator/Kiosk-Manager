@@ -6,6 +6,7 @@
 from app.models.users import User
 from app.models.kiosks import Kiosk
 from app.models.presets import Preset
+from app.models.page import Page
 from app.models.slots import Slot
 from app.models.media import Media
 from app.models.events import KioskEvent
@@ -16,6 +17,7 @@ __all__ = [
     "User",
     "Kiosk",
     "Preset",
+    "Page",
     "Slot",
     "Media",
     "KioskEvent",

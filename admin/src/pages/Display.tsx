@@ -18,6 +18,7 @@ import {
 } from '../components/editor/layout';
 import type { SlotType } from '../types';
 import { useFitCanvas } from '../utils/useFitCanvas';
+import { usePageRotation } from '../utils/usePageRotation';
 
 // Payload веб-вьюера (GET /api/display/presets/{id}) — тот же формат,
 // что и клиентский GET /api/client/preset: {preset, slots, media}.
@@ -52,8 +53,18 @@ interface DisplayMedia {
   mime: string;
 }
 
+// Страница пресета (FEATURE-pages.md): самостоятельный экран со своими
+// слотами и таймером автопереключения (duration_sec, сек.; 0 — выкл).
+interface DisplayPage {
+  id: string | null;
+  name: string;
+  duration_sec: number;
+  slots: DisplaySlot[];
+}
+
 interface DisplayPayload {
   preset: DisplayPresetInfo | null;
+  pages?: DisplayPage[];
   slots: DisplaySlot[];
   media: DisplayMedia[];
 }
@@ -119,6 +130,21 @@ export default function Display() {
   const payload = contentQuery.data;
   const preset = payload?.preset ?? null;
 
+  // Страницы: payload.pages; фолбэк — верхние slots как единственная
+  // страница (старый payload / дед-путь бэкенда).
+  const pages = useMemo<DisplayPage[]>(() => {
+    if (payload?.pages && payload.pages.length > 0) return payload.pages;
+    return [
+      { id: null, name: '', duration_sec: 0, slots: payload?.slots ?? [] },
+    ];
+  }, [payload]);
+
+  // Ротация страниц: таймер (duration_sec текущей страницы), переходы с
+  // циклом с последней на первую, videoEnd видео текущей страницы.
+  // Сброс на первую — при смене пресета (resetKey=selectedId).
+  const rotation = usePageRotation(pages, true, selectedId);
+  const activePage = pages[rotation.pageIndex] ?? pages[0];
+
   // Канвас вьюера: aspect ratio по ориентации, вписан в экран.
   const fit = useFitCanvas(preset?.orientation ?? 'landscape');
 
@@ -156,8 +182,9 @@ export default function Display() {
 
   // Free-form-режим: хотя бы один слот с x/y/width/height → абсолютное
   // позиционирование (FEATURE-freeform-editor.md §3). Legacy grid-слоты
-  // в этом режиме конвертируются в проценты по grid пресета.
-  const allSlots = payload?.slots ?? [];
+  // в этом режиме конвертируются в проценты по grid пресета. Слоты —
+  // АКТИВНОЙ страницы (FEATURE-pages.md).
+  const allSlots = activePage?.slots ?? [];
   const hasFreeform = allSlots.some((slot) => isFreeFormSlot(slot));
   const fallbackGrid = preset?.grid ?? { cols: 1, rows: 1 };
   const freeformSlots = useMemo(() => {
@@ -181,6 +208,8 @@ export default function Display() {
       slideshowMedia={slideshowMedia}
       interactive
       onGotoPreset={handleGotoPreset}
+      onGotoPage={rotation.gotoPage}
+      onVideoEnd={rotation.next}
     />
   );
 

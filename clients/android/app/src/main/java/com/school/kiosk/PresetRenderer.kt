@@ -184,7 +184,23 @@ class PresetRenderer(
             }
         }
 
-        val slots = root.optJSONArray("slots") ?: JSONArray()
+        // Верхние слоты (первая страница / обратная совместимость) + все
+        // страницы payload (FEATURE-pages.md, v1.2.0).
+        resolveSlotUrls(root.optJSONArray("slots") ?: JSONArray(), mediaMap)
+        val pages = root.optJSONArray("pages")
+        if (pages != null) {
+            for (i in 0 until pages.length()) {
+                val page = pages.optJSONObject(i) ?: continue
+                resolveSlotUrls(
+                    page.optJSONArray("slots") ?: JSONArray(),
+                    mediaMap
+                )
+            }
+        }
+    }
+
+    /** Абсолютизирует url/media_id в content слотов (button/form пропускаются). */
+    private fun resolveSlotUrls(slots: JSONArray, mediaMap: Map<String, String>) {
         for (i in 0 until slots.length()) {
             val slot = slots.optJSONObject(i) ?: continue
             val slotType = slot.optString("type", "")

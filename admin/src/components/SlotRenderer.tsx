@@ -42,6 +42,12 @@ export interface SlotRendererProps {
   // Колбэк goto_preset (смена экрана) для кнопки в интерактивном режиме;
   // обработчик навигации живёт на стороне Display.tsx.
   onGotoPreset?: (presetId: string) => void;
+  // Переход между страницами пресета для кнопки goto_page
+  // (FEATURE-pages.md): 'next' — следующая (с последней — возврат к первой).
+  onGotoPage?: (target: 'next' | number) => void;
+  // Завершение видео ТЕКУЩЕЙ страницы → следующая страница. Рендерятся
+  // только слоты активной страницы, поэтому срабатывает лишь на её видео.
+  onVideoEnd?: () => void;
 }
 
 export default function SlotRenderer({
@@ -50,6 +56,8 @@ export default function SlotRenderer({
   slideshowMedia = [],
   interactive = false,
   onGotoPreset,
+  onGotoPage,
+  onVideoEnd,
 }: SlotRendererProps) {
   const content = slot.content;
 
@@ -90,6 +98,7 @@ export default function SlotRenderer({
           loop={content.loop !== false}
           muted={content.mute !== false}
           playsInline
+          onEnded={onVideoEnd}
         />
       ) : (
         <div className="display-slot-empty-label">Нет видео</div>
@@ -142,6 +151,7 @@ export default function SlotRenderer({
           content={content as unknown as ButtonContent}
           interactive={interactive}
           onGotoPreset={onGotoPreset}
+          onGotoPage={onGotoPage}
         />
       );
     case 'form':

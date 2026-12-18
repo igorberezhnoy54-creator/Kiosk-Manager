@@ -36,6 +36,8 @@ interface InspectorProps {
   onLayerAction: (slotId: string, action: LayerAction) => void;
   onDuplicate: (slotId: string) => void;
   onDelete: (slotId: string) => void;
+  // Страницы пресета — цели для действия кнопки goto_page (FEATURE-pages.md).
+  pages?: { name: string }[];
 }
 
 /** Кнопки выравнивания по канвасу (v1.1.1). */
@@ -87,6 +89,7 @@ export default function Inspector({
   onLayerAction,
   onDuplicate,
   onDelete,
+  pages,
 }: InspectorProps) {
   if (!slot || !slot.id) {
     return (
@@ -215,6 +218,7 @@ export default function Inspector({
           <ButtonConfig
             slot={slot}
             onChange={(patch) => onPatchContent(slotId, patch)}
+            pages={pages}
           />
         ) : slot.type === 'form' ? (
           // Интерактивные экраны (FEATURE-interactive-screens.md §3):

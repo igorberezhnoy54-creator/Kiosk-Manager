@@ -51,6 +51,14 @@ class Preset(Base):
         cascade="all, delete-orphan",
         order_by="Slot.row, Slot.col",
     )
+    # Страницы пресета (FEATURE-pages.md): экраны с собственными слотами
+    # и таймером автопереключения; порядок — position.
+    pages = relationship(
+        "Page",
+        back_populates="preset",
+        cascade="all, delete-orphan",
+        order_by="Page.position",
+    )
 
     def __repr__(self) -> str:
         return f"<Preset {self.name!r} {self.orientation}>"

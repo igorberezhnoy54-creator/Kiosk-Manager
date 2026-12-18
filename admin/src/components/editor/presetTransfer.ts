@@ -1,31 +1,39 @@
-// Экспорт/импорт пресета в JSON (v1.1.1): резервные копии и перенос
-// пресетов между серверами. Формат: {kind, version, name, orientation,
-// grid, slots} — slots в свободной (free-form) геометрии редактирования.
+// Экспорт/импорт пресета в JSON (v1.2.0; страницы — FEATURE-pages.md):
+// резервные копии и перенос пресетов между серверами. Формат:
+// {kind, version, name, orientation, grid, pages: [{name, duration_sec,
+// slots}]}. Файлы старого формата (верхний slots без pages) принимаются
+// и оборачиваются в единственную страницу «Страница 1».
 import type { Orientation, PresetGrid, Slot } from '../../types';
 
-export interface PresetExport {
-  kind: 'kiosk-preset';
-  version: 1;
+export interface PresetExportPage {
   name: string;
-  orientation: Orientation;
-  grid: PresetGrid;
+  duration_sec: number;
   slots: Slot[];
 }
 
-/** Сериализует состояние редактора в JSON и скачивает файлом. */
+export interface PresetExport {
+  kind: 'kiosk-preset';
+  version: number;
+  name: string;
+  orientation: Orientation;
+  grid: PresetGrid;
+  pages: PresetExportPage[];
+}
+
+/** Сериализует состояние редактора (страницы) в JSON и скачивает файлом. */
 export function downloadPresetJson(
   name: string,
   orientation: Orientation,
   grid: PresetGrid,
-  slots: Slot[],
+  pages: PresetExportPage[],
 ): void {
   const payload: PresetExport = {
     kind: 'kiosk-preset',
-    version: 1,
+    version: 2,
     name: name.trim() || 'Безымянный пресет',
     orientation,
     grid,
-    slots,
+    pages,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
     type: 'application/json',
@@ -42,6 +50,22 @@ export function downloadPresetJson(
   URL.revokeObjectURL(url);
 }
 
+function normalizeGrid(value: unknown): PresetGrid {
+  if (
+    value &&
+    typeof value === 'object' &&
+    Number.isFinite((value as PresetGrid).cols) &&
+    Number.isFinite((value as PresetGrid).rows)
+  ) {
+    const grid = value as PresetGrid;
+    return {
+      cols: Math.max(1, Math.floor(grid.cols)),
+      rows: Math.max(1, Math.floor(grid.rows)),
+    };
+  }
+  return { cols: 1, rows: 1 };
+}
+
 /** Разбор и валидация импортируемого файла; при ошибке — {ok:false}. */
 export function parsePresetJson(
   text: string,
@@ -52,36 +76,50 @@ export function parsePresetJson(
   } catch (_err) {
     return { ok: false, error: 'Файл не является корректным JSON' };
   }
-  const obj = (parsed ?? {}) as Partial<PresetExport>;
+  const obj = (parsed ?? {}) as Record<string, unknown>;
   if (obj.kind !== 'kiosk-preset') {
     return { ok: false, error: 'Это не файл пресета Kiosk Manager' };
   }
-  if (!Array.isArray(obj.slots)) {
-    return { ok: false, error: 'В файле нет списка слотов (slots)' };
+
+  // Страницы: новый формат (pages) или легаси (верхний slots).
+  let pages: PresetExportPage[] = [];
+  if (Array.isArray(obj.pages) && obj.pages.length > 0) {
+    pages = (obj.pages as Record<string, unknown>[])
+      .filter((page) => page && typeof page === 'object')
+      .map((page, index) => ({
+        name:
+          typeof page.name === 'string' && page.name.trim()
+            ? page.name.trim()
+            : `Страница ${index + 1}`,
+        duration_sec: Math.max(0, Math.floor(Number(page.duration_sec) || 0)),
+        slots: Array.isArray(page.slots) ? (page.slots as Slot[]) : [],
+      }));
+  } else if (Array.isArray(obj.slots) && obj.slots.length > 0) {
+    pages = [
+      {
+        name: 'Страница 1',
+        duration_sec: 0,
+        slots: obj.slots as Slot[],
+      },
+    ];
+  } else {
+    return { ok: false, error: 'В файле нет страниц (slots)' };
   }
+
   const orientation: Orientation =
     obj.orientation === 'portrait' ? 'portrait' : 'landscape';
-  const grid: PresetGrid =
-    obj.grid &&
-    Number.isFinite(obj.grid.cols) &&
-    Number.isFinite(obj.grid.rows)
-      ? {
-          cols: Math.max(1, Math.floor(obj.grid.cols)),
-          rows: Math.max(1, Math.floor(obj.grid.rows)),
-        }
-      : { cols: 1, rows: 1 };
   return {
     ok: true,
     data: {
       kind: 'kiosk-preset',
-      version: 1,
+      version: 2,
       name:
         typeof obj.name === 'string' && obj.name.trim()
           ? obj.name.trim()
           : 'Импортированный пресет',
       orientation,
-      grid,
-      slots: obj.slots as Slot[],
+      grid: normalizeGrid(obj.grid),
+      pages,
     },
   };
 }

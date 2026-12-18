@@ -6,7 +6,7 @@
 //       + heartbeat (30 s) + offline cache rendering.
 
 (function () {
-  const APP_VERSION = '1.1.1';
+  const APP_VERSION = '1.2.0';
   const PLATFORM = 'windows';
   // v1.1.0: опрос 60с → 20с — пресеты отрабатывают быстрее.
   const PRESET_POLL_INTERVAL_MS = 20000;
@@ -193,47 +193,36 @@
 
   // ---------- Rendering ----------
 
+  // Рендеринг через контроллер страниц (pages.js, FEATURE-pages.md):
+  // активная страница, таймер автопереключения (duration_sec), переходы
+  // с циклом с последней на первую, videoEnd/gotoPage для слотов.
+  let pageController = null;
+
   function renderPreset(payload) {
     if (!payload || !appEl) return;
     currentPayload = payload;
     lastSignature = payloadSignature(payload);
-    // Таймеры виджетов (часы/отсчёт/слайд-шоу) гасим перед пересборкой DOM.
-    if (window.KioskWidgets && window.KioskWidgets.reset) window.KioskWidgets.reset();
-
-    // Support both shapes: top-level {preset, slots, media}
-    // and nested payload.preset.media per contract notes.
-    const preset = payload.preset || payload;
-    const slots = Array.isArray(payload.slots) ? payload.slots : [];
-    const mediaList = Array.isArray(payload.media)
-      ? payload.media
-      : (payload.preset && Array.isArray(payload.preset.media) ? payload.preset.media : []);
-    const grid = (preset && preset.grid) || { cols: 1, rows: 1 };
-    const cols = Math.max(1, Number(grid.cols) || 1);
-    const rows = Math.max(1, Number(grid.rows) || 1);
-    const orientation = preset && preset.orientation === 'portrait' ? 'portrait' : 'landscape';
-
-    appEl.innerHTML = '';
-
-    const gridEl = document.createElement('div');
-    gridEl.className = 'kiosk-grid kiosk-grid--' + orientation;
-    gridEl.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
-    gridEl.style.gridTemplateRows = 'repeat(' + rows + ', 1fr)';
-
-    // Slot construction (free-form absolute positioning + legacy grid
-    // fallback) lives in slot-content.js -> window.KioskSlots.
-    const mediaMap = window.KioskSlots.buildMediaMap(mediaList);
-    const ctx = {
-      onNavigate: navigateToPreset,
-      onOpenUrl: window.KioskSlots.openExternalUrl,
-      onSubmitForm: window.KioskSlots.submitFormData,
-      getToken: () => lsGet(LS_TOKEN),
-      apiBase: apiBase
-    };
-    for (const slot of slots) {
-      gridEl.appendChild(window.KioskSlots.makeSlotElement(slot, mediaMap, apiBase, ctx));
+    if (!pageController) {
+      pageController = window.KioskPages.create({
+        appEl: appEl,
+        getPayload: () => currentPayload,
+        getApiBase: () => apiBase,
+        buildMediaMap: window.KioskSlots.buildMediaMap,
+        makeSlot: window.KioskSlots.makeSlotElement,
+        callbacks: {
+          onNavigate: navigateToPreset,
+          onOpenUrl: window.KioskSlots.openExternalUrl,
+          onSubmitForm: window.KioskInteractive.submitFormData,
+          getToken: () => lsGet(LS_TOKEN),
+        },
+        onBeforeRender: () => {
+          // Таймеры виджетов (часы/отсчёт/слайд-шоу) гасим перед пересборкой.
+          if (window.KioskWidgets && window.KioskWidgets.reset) window.KioskWidgets.reset();
+        },
+      });
     }
-
-    appEl.appendChild(gridEl);
+    const presetId = payload.preset && payload.preset.id ? payload.preset.id : null;
+    pageController.load(payload.pages, payload.slots || [], presetId);
   }
 
   // ---------- Interactive navigation (goto_preset + back) ----------

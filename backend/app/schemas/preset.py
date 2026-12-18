@@ -47,8 +47,9 @@ INT_COLUMN_MAX = 2**31 - 1
 
 # Типы полей формы (FEATURE-interactive-screens.md §3).
 FORM_FIELD_TYPES = ("text", "textarea", "rating", "choice")
-# Типы действий кнопки (FEATURE-interactive-screens.md §1).
-BUTTON_ACTION_TYPES = ("open_url", "goto_preset")
+# Типы действий кнопки (FEATURE-interactive-screens.md §1; goto_page —
+# FEATURE-pages.md §3).
+BUTTON_ACTION_TYPES = ("open_url", "goto_preset", "goto_page")
 
 
 def _is_valid_uuid(value: Any) -> bool:
@@ -205,11 +206,13 @@ class SlotInput(BaseModel):
         return self
 
     def _validate_button_content(self) -> None:
-        """button (FEATURE-interactive-screens.md §1).
+        """button (FEATURE-interactive-screens.md §1, FEATURE-pages.md §3).
 
-        text — непустая строка; action_type ∈ {open_url, goto_preset};
+        text — непустая строка;
+        action_type ∈ {open_url, goto_preset, goto_page};
         open_url -> url непустая строка; goto_preset -> preset_id —
-        валидный uuid. Лишние ключи (style и т.п.) разрешены.
+        валидный uuid; goto_page -> page: 'next' или номер страницы
+        (целое >= 0). Лишние ключи (style и т.п.) разрешены.
         """
         text = self.content.get("text")
         if not isinstance(text, str) or not text.strip():
@@ -230,11 +233,26 @@ class SlotInput(BaseModel):
                     "Button with action_type 'open_url' requires content "
                     "key 'url' to be a non-empty string"
                 )
-        else:  # goto_preset
+        elif action_type == "goto_preset":
             if not _is_valid_uuid(self.content.get("preset_id")):
                 raise ValueError(
                     "Button with action_type 'goto_preset' requires "
                     "content key 'preset_id' to be a valid uuid"
+                )
+        else:  # goto_page (FEATURE-pages.md §3)
+            page = self.content.get("page")
+            # 'next' — на следующую страницу (с последней — возврат к
+            # первой); целое >= 0 — на конкретную страницу по номеру.
+            if page == "next":
+                pass
+            elif not (
+                isinstance(page, int)
+                and not isinstance(page, bool)
+                and page >= 0
+            ):
+                raise ValueError(
+                    "Button with action_type 'goto_page' requires content "
+                    "key 'page': 'next' or a page number (integer >= 0)"
                 )
 
     def _validate_form_content(self) -> None:
@@ -294,11 +312,29 @@ class SlotInput(BaseModel):
                     )
 
 
+class PageInput(BaseModel):
+    """Страница в PATCH /api/presets/{id} (полная замена коллекции).
+
+    FEATURE-pages.md: страница — самостоятельный экран пресета со своими
+    слотами и таймером автопереключения (duration_sec, секунды; 0 —
+    выключен). Клиенты переключают страницы по таймеру / завершению
+    видео / кнопке goto_page, с последней — возврат к первой. Для
+    пресета требуется минимум одна страница.
+    """
+
+    name: str = Field(min_length=1, max_length=128)
+    duration_sec: int = Field(default=0, ge=0, le=86400)
+    slots: list[SlotInput] = []
+
+
 class PresetUpdate(BaseModel):
     """PATCH: применяются только переданные поля.
 
-    `slots` — если поле передано, слоты пресета ПОЛНОСТЬЮ ЗАМЕНЯЮТСЯ
-    этим массивом (в одной транзакции); если отсутствует — не трогаются.
+    `pages` — если поле передано, страницы пресета ПОЛНОСТЬЮ ЗАМЕНЯЮТСЯ
+    (вместе со слотами, в одной транзакции); требуется минимум одна
+    страница. `slots` (старый формат) оборачивается в единственную
+    страницу «Страница 1» (обратная совместимость). Если поля нет —
+    не трогаются.
     """
 
     name: Optional[str] = Field(default=None, min_length=1, max_length=128)
@@ -306,6 +342,7 @@ class PresetUpdate(BaseModel):
     orientation: Optional[Orientation] = None
     grid: Optional[Grid] = None
     slots: Optional[list[SlotInput]] = None
+    pages: Optional[list[PageInput]] = None
 
 
 class PresetOut(BaseModel):
@@ -327,6 +364,8 @@ class SlotOut(BaseModel):
 
     id: uuid.UUID
     preset_id: uuid.UUID
+    # Страница, к которой относится слот (FEATURE-pages.md); NULL — первая.
+    page_id: Optional[uuid.UUID] = None
     row: Optional[int]
     col: Optional[int]
     x: Optional[float]
@@ -339,7 +378,24 @@ class SlotOut(BaseModel):
     order_idx: int
 
 
+class PageOut(BaseModel):
+    """Страница пресета со слотами (GET /api/presets/{id})."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    duration_sec: int
+    position: int
+    slots: list[SlotOut] = []
+
+
 class PresetDetail(PresetOut):
-    """GET /api/presets/{id}: пресет + слоты."""
+    """GET /api/presets/{id}: пресет + страницы (со слотами) + слоты.
+
+    Верхний `slots` сохранён для обратной совместимости (слоты первой
+    страницы); `pages` — полная структура (FEATURE-pages.md).
+    """
 
     slots: list[SlotOut] = []
+    pages: list[PageOut] = []

@@ -3,11 +3,10 @@
 // Delete/Backspace — удалить, стрелки — точная подгонка позиции
 // (Shift — шаг 5%, иначе 1%). Игнорируются, когда фокус в поле ввода.
 import { useEffect } from 'react';
-import type { Slot } from '../../types';
-import type { HistoryApi } from './useHistoryState';
 
 interface EditorHotkeys {
-  history: HistoryApi<Slot[]>;
+  undo: () => void;
+  redo: () => void;
   selectedId: string | null;
   onDelete: (slotId: string) => void;
   onDuplicate: (slotId: string) => void;
@@ -17,7 +16,8 @@ interface EditorHotkeys {
 const NUDGE_KEYS = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown'];
 
 export function useEditorHotkeys({
-  history,
+  undo,
+  redo,
   selectedId,
   onDelete,
   onDuplicate,
@@ -38,13 +38,13 @@ export function useEditorHotkeys({
       const key = event.key.toLowerCase();
       if ((event.ctrlKey || event.metaKey) && key === 'z') {
         event.preventDefault();
-        if (event.shiftKey) history.redo();
-        else history.undo();
+        if (event.shiftKey) redo();
+        else undo();
         return;
       }
       if ((event.ctrlKey || event.metaKey) && key === 'y') {
         event.preventDefault();
-        history.redo();
+        redo();
         return;
       }
       if ((event.ctrlKey || event.metaKey) && key === 'd') {
@@ -69,5 +69,5 @@ export function useEditorHotkeys({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [history, selectedId, onDelete, onDuplicate, onNudge]);
+  }, [undo, redo, selectedId, onDelete, onDuplicate, onNudge]);
 }

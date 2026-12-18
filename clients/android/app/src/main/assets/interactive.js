@@ -72,7 +72,8 @@ window.KioskInteractive = (function () {
   // Slot type=button: text + style (bg/color/radius/font_size). Tap fires
   // the action: goto_preset -> Kotlin loads the target preset; open_url ->
   // external browser. Same structure as the Windows makeButtonElement.
-  function makeButtonElement(content) {
+  function makeButtonElement(content, ctx) {
+    const handlers = ctx || {};
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'kiosk-button';
@@ -89,6 +90,17 @@ window.KioskInteractive = (function () {
         if (presetId) androidCall('gotoPreset', String(presetId));
       } else if (action === 'open_url') {
         openExternalUrl(String(content.url || ''));
+      } else if (action === 'goto_page') {
+        // Переход между страницами — JS-контроллер (pages.js,
+        // FEATURE-pages.md §3). Клик привязан именно к этой кнопке,
+        // а не к любому клику по экрану.
+        const page = content.page;
+        if (
+          handlers.onGotoPage &&
+          (page === 'next' || typeof page === 'number')
+        ) {
+          handlers.onGotoPage(page);
+        }
       }
     });
     return btn;

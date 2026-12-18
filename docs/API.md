@@ -51,11 +51,15 @@ Base URL: `/api`. Формат: JSON. Ошибки:
 
 - GET    /api/presets
 - POST   /api/presets — {name, description?, orientation, grid}
-- GET    /api/presets/{id} — пресет + слоты
+- GET    /api/presets/{id} — пресет + страницы (со слотами) + слоты
 - PATCH  /api/presets/{id} — любое из {name, description, orientation,
-  grid, slots}. Поле `slots` (опционально): массив слотов — ПОЛНАЯ
-  ЗАМЕНА слотов пресета в одной транзакции; без поля слоты не
-  изменяются. Слот: `{type, content, order_idx, …размещение}`, где
+  grid, pages, slots}. Поле `pages` (опционально): массив страниц —
+  ПОЛНАЯ ЗАМЕНА страниц пресета со слотами в одной транзакции;
+  требуется минимум одна страница (FEATURE-pages.md). Страница:
+  `{name, duration_sec, slots}`, где duration_sec — таймер
+  автопереключения (секунды, 0–86400; 0 — выключен). Поле `slots`
+  (старый формат) — слоты оборачиваются в единственную страницу
+  «Страница 1» (обратная совместимость). Слот: `{type, content, order_idx, …размещение}`, где
   размещение — либо free-form `{x, y, width, height, z_index}` (проценты
   канваса 0–100; row/col → null), либо legacy grid `{row, col}`. Слот
   обязан иметь один из вариантов (ни того, ни другого → 422); координаты
@@ -231,9 +235,12 @@ path traversal: допускается только имя файла (без `/
 
 - GET /api/display/presets — список пресетов для вьюера:
   `[{id, name, orientation, grid, updated_at}]`
-- GET /api/display/presets/{id} — `{preset, slots, media}` (тот же
-  формат, что и клиентский пресет; медиа — файлы, на которые ссылаются
-  image/video-слоты и слоты-слайд-шоу `slideshow`)
+- GET /api/display/presets/{id} — `{preset, pages, slots, media}` (тот
+  же формат, что и клиентский пресет; `pages` — страницы со слотами и
+  таймерами автопереключения (FEATURE-pages.md), верхний `slots` —
+  слоты первой страницы (обратная совместимость); медиа — файлы, на
+  которые ссылаются image/video-слоты и слоты-слайд-шоу `slideshow`,
+  по всем страницам)
 - GET /api/display/menu-items — блюда меню для слота-виджета `menu`
   (тот же формат элемента, что и `/api/menu-items`); query: `category`
 
@@ -271,6 +278,16 @@ text/html), но и виджетами: `clock`, `ticker`, `countdown`, `slidesh
     "grid": {"cols": 2, "rows": 1},
     "updated_at": ""
   },
+  "pages": [
+    {
+      "id": "",
+      "name": "Страница 1",
+      "duration_sec": 0,
+      "slots": [
+        {"row": 0, "col": 0, "type": "url", "content": {"url": ""}}
+      ]
+    }
+  ],
   "slots": [
     {"row": 0, "col": 0, "type": "url", "content": {"url": ""}}
   ],
@@ -280,10 +297,19 @@ text/html), но и виджетами: `clock`, `ticker`, `countdown`, `slidesh
 }
 ```
 
+`pages` — все страницы пресета (FEATURE-pages.md): каждая со своими
+слотами и таймером автопереключения `duration_sec` (секунды; 0 —
+выключен). Клиенты рендерят активную страницу и переключаются по
+таймеру, по завершении видео текущей страницы (videoEnd) и по клику
+кнопки `goto_page`; с последней страницы — возврат к первой. Верхние
+`slots`/`media` — обратная совместимость (slots = слоты первой
+страницы, media = объединение медиа по всем страницам).
+
 ### GET /api/client/preset/{preset_id}
 
-Заголовок `X-Kiosk-Token`. Payload `{preset, slots, media}` — тот же
-формат, что и `GET /api/client/preset`, но для указанного пресета.
+Заголовок `X-Kiosk-Token`. Payload `{preset, pages, slots, media}` —
+тот же формат, что и `GET /api/client/preset`, но для указанного
+пресета.
 Используется навигацией кнопок `goto_preset` (клиент переключается на
 целевой пресет; docs/FEATURE-interactive-screens.md §1). 404
 `not_found`, если пресет не найден.
