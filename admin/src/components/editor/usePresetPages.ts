@@ -144,17 +144,26 @@ export function usePresetPages(preset: PresetDetail | undefined) {
     [history, activeIndex],
   );
 
+  // Контент слота: БЕЗ записи в историю (как в v1.1.1) — каждое нажатие
+  // клавиши в полях настройки не должно плодить шаги undo.
   const patchContent = useCallback(
     (slotId: string, patch: Record<string, unknown>) => {
-      mapActive((prev) =>
-        prev.map((s) =>
-          s.id === slotId
-            ? { ...s, content: { ...s.content, ...patch } }
-            : s,
+      history.setWithoutHistory((prev) =>
+        prev.map((page, index) =>
+          index === activeIndex
+            ? {
+                ...page,
+                slots: page.slots.map((s) =>
+                  s.id === slotId
+                    ? { ...s, content: { ...s.content, ...patch } }
+                    : s,
+                ),
+              }
+            : page,
         ),
       );
     },
-    [mapActive],
+    [history, activeIndex],
   );
 
   const layerAction = useCallback(

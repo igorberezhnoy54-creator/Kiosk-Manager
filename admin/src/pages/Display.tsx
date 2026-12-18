@@ -252,8 +252,12 @@ export default function Display() {
     navigate('/login', { replace: true });
   };
 
+  // Legacy grid-режим: поиск слота по (row, col) в АКТИВНОЙ странице
+  // (FEATURE-pages.md) — не в верхних slots (они всегда первая страница).
   const slotAt = (row: number, col: number): DisplaySlot | null =>
-    payload?.slots.find((s) => s.row === row && s.col === col) ?? null;
+    (activePage?.slots ?? []).find(
+      (s) => s.row === row && s.col === col,
+    ) ?? null;
 
   if (presetsQuery.isLoading) {
     return <div className="display-status">Загрузка пресетов…</div>;
